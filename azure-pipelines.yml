@@ -10,8 +10,12 @@ steps:
   # Instalar Node.js na versão original
   - task: NodeTool@0
     inputs:
-      versionSpec: '22.x'
-    displayName: 'Install Node.js'
+      versionSpec: '22.17.1'
+    displayName: 'Install Node.js 22.17.1'
+
+  # Garantir versão do npm compatível com engines
+  - script: npm i -g npm@10.9.2
+    displayName: 'Use npm 10.9.2'
  
   # Verificar a versão do npm
   - task: Npm@1
