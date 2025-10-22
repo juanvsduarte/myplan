@@ -2,46 +2,39 @@ trigger:
   - main
   - develop
   - release/*
-
+ 
 pool:
   vmImage: 'ubuntu-latest'
-
-variables:
-  # Config do container a publicar
-  acrLoginServer: 'myind.azurecr.io'
-  acrRepository: 'myforecast'
-  acrTag: 'dev'
-  acrImage: '$(acrLoginServer)/$(acrRepository):$(acrTag)'
-  # Para habilitar push via Service Connection, defina este var no pipeline
-  acrServiceConnection: ''
-  # Alternativa (sem Service Connection): defina usuário/senha de ACR como secrets
-  dockerUsername: ''
-  dockerPassword: ''
-
+ 
 steps:
-  # Node e npm conforme engines do projeto (.nvmrc e package.json)
+  # Instalar Node.js na versão original
   - task: NodeTool@0
-    displayName: 'Install Node.js 22.17.1'
     inputs:
       versionSpec: '22.17.1'
+    displayName: 'Install Node.js 22.17.1'
 
+  # Garantir versão do npm compatível com engines
   - script: npm i -g npm@10.9.2
     displayName: 'Use npm 10.9.2'
-
+ 
+  # Verificar a versão do npm
   - task: Npm@1
     displayName: 'npm -v'
     inputs:
       command: custom
       verbose: false
       customCommand: '-v'
-
+ 
+  # Instalar dependências do projeto
   - task: Npm@1
     displayName: 'npm ci'
     inputs:
       command: custom
       verbose: false
       customCommand: 'ci'
-
+ 
+ 
+  # Build do projeto
   - task: Npm@1
     displayName: 'npm run build'
     inputs:
@@ -49,35 +42,18 @@ steps:
       workingDir: $(System.DefaultWorkingDirectory)
       verbose: false
       customCommand: 'run build'
-
-  # Build & Push para ACR via Service Connection (se configurado)
-  - task: Docker@2
-    displayName: 'Docker build & push (ACR Service Connection)'
-    condition: ne(variables.acrServiceConnection, '')
-    inputs:
-      containerRegistry: $(acrServiceConnection)
-      repository: $(acrRepository)
-      command: 'buildAndPush'
-      Dockerfile: '$(System.DefaultWorkingDirectory)/Dockerfile'
-      buildContext: '$(System.DefaultWorkingDirectory)'
-      tags: |
-        $(acrTag)
-
-  # Alternativa: Build & Push com usuário/senha (se definidos)
+ 
+  # Preparar estrutura para a imagem Docker
   - script: |
-      set -e
-      echo "Efetuando login no ACR $(acrLoginServer)"
-      echo $(dockerPassword) | docker login $(acrLoginServer) --username $(dockerUsername) --password-stdin
-      docker build -t $(acrImage) .
-      docker push $(acrImage)
-    displayName: 'Docker build & push (login com usuário/senha)'
-    condition: and(eq(variables.acrServiceConnection, ''), ne(variables.dockerUsername, ''), ne(variables.dockerPassword, ''))
-
-  # Publicar os artefatos gerados (opcional)
+      mkdir artifact_temp
+      cp -r dist artifact_temp/
+      cp Dockerfile artifact_temp/
+    displayName: 'Preparar estrutura para Docker'
+ 
+  # Publicar os artefatos gerados
   - task: PublishBuildArtifacts@1
     displayName: 'Publicar artefato: drop'
     inputs:
-      PathtoPublish: dist
+      PathtoPublish: artifact_temp
       ArtifactName: 'drop'
       publishLocation: 'Container'
-
