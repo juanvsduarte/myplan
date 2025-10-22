@@ -1,0 +1,265 @@
+@mixin button-color($bg, $color, $border-color, $fill, $bg-hover, $bg-active) {
+  border-color: $border-color;
+  color: $color;
+  background: $bg;
+
+  .ui-button-component__icon-svg {
+    fill: $fill;
+  }
+
+  &:hover {
+    background: $bg-hover;
+  }
+
+  &:active {
+    background: $bg-active;
+  }
+}
+
+@mixin button-icon-size($padding, $svg) {
+  padding: $padding;
+
+  .ui-button-component__icon-svg {
+    min-width: $svg;
+    max-width: $svg;
+    min-height: $svg;
+    max-height: $svg;
+  }
+}
+
+@mixin button-size($padding, $font-size, $weight, $line-height, $letter-spacing, $gap, $svg) {
+  padding: $padding;
+
+  .ui-button-component__label {
+    font-size: $font-size;
+    font-weight: $weight;
+    line-height: $line-height;
+    letter-spacing: $letter-spacing;
+  }
+
+  .ui-button-component__icon-svg {
+    min-width: $svg;
+    max-width: $svg;
+    min-height: $svg;
+    max-height: $svg;
+  }
+}
+
+.ui-button-component__wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  width: fit-content;
+  outline: none;
+  user-select: none;
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s;
+
+  &:focus {
+    outline: none;
+  }
+
+  .ui-button-component__icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &.--full {
+    width: 100%;
+  }
+
+  // schemas
+  &.--scheme-square {
+    border-radius: 5px;
+  }
+
+  &.--scheme-float {
+    border-radius: 5px;
+    box-shadow:
+      0 3px 4px 0 rgba(0, 0, 0, 0.14),
+      0 3px 3px 0 rgba(0, 0, 0, 0.12),
+      0 1px 8px 0 rgba(0, 0, 0, 0.2);
+  }
+
+  // colors + variants
+  &.--scheme-square,
+  &.--scheme-float {
+    &.--variant-outline {
+      border: 1px solid #000;
+
+      &.--color-default {
+        @include button-color(
+          transparent,
+          var(--color-primary-400),
+          var(--color-primary-400),
+          var(--color-primary-400),
+          var(--color-primary-950),
+          var(--color-primary-900)
+        );
+      }
+
+      &.--color-danger {
+        @include button-color(
+          transparent,
+          var(--color-red-300),
+          var(--color-red-300),
+          var(--color-red-300),
+          var(--color-red-900),
+          var(--color-red-800)
+        );
+      }
+    }
+
+    &.--variant-contained {
+      border: none;
+
+      &.--color-default {
+        @include button-color(
+          var(--color-primary-400),
+          var(--color-primary-100),
+          transparent,
+          var(--color-primary-100),
+          var(--events-hover),
+          var(--events-pressing)
+        );
+      }
+
+      &.--color-danger {
+        @include button-color(
+          var(--color-red-300),
+          var(--color-primary-100),
+          transparent,
+          var(--color-primary-100),
+          var(--color-red-400),
+          var(--color-red-500)
+        );
+      }
+    }
+
+    &.--variant-text {
+      border: none;
+
+      &.--color-default {
+        @include button-color(
+          transparent,
+          var(--color-primary-400),
+          transparent,
+          var(--color-primary-400),
+          var(--color-primary-950),
+          var(--color-primary-900)
+        );
+      }
+
+      &.--color-danger {
+        @include button-color(
+          transparent,
+          var(--color-red-300),
+          transparent,
+          var(--color-red-300),
+          var(--color-red-900),
+          var(--color-red-800)
+        );
+      }
+    }
+  }
+
+  // sizes
+  &.--scheme-square {
+    &.--variant-outline {
+      &.--size-xs {
+        @include button-size(3px 13px, 12px, 600, 20px, 0.15px, 6px, 12px);
+      }
+
+      &.--size-md {
+        @include button-size(8px 20px, 14px, 600, 20px, 0.175px, 8px, 14px);
+      }
+      &.--size-xl {
+        @include button-size(19px 34px, 20px, 600, 23px, 0.25px, 12px, 22px);
+      }
+    }
+
+    &.--variant-contained,
+    &.--variant-text {
+      &.--size-xs {
+        @include button-size(4px 14px, 12px, 600, 20px, 0.15px, 6px, 12px);
+      }
+
+      &.--size-md {
+        @include button-size(9px 21px, 14px, 600, 20px, 0.175px, 8px, 14px);
+      }
+
+      &.--size-lg {
+        @include button-size(13px 28px, 17px, 600, 20px, 0.25px, 12px, 18px);
+      }
+
+      &.--size-xl {
+        @include button-size(20px 35px, 20px, 600, 23px, 0.25px, 12px, 22px);
+      }
+    }
+  }
+
+  &.--scheme-square.--icon {
+    &.--variant-outline {
+      &.--size-xs {
+        @include button-icon-size(7px, 12px);
+      }
+
+      &.--size-md {
+        @include button-icon-size(11px, 14px);
+      }
+
+      &.--size-lg {
+        @include button-icon-size(13px, 18px);
+      }
+
+      &.--size-xl {
+        @include button-icon-size(19.5px, 22px);
+      }
+    }
+
+    &.--variant-contained,
+    &.--variant-text {
+      &.--size-xs {
+        @include button-icon-size(8px, 12px);
+      }
+
+      &.--size-md {
+        @include button-icon-size(12px, 14px);
+      }
+
+      &.--size-lg {
+        @include button-icon-size(14px, 18px);
+      }
+
+      &.--size-xl {
+        @include button-icon-size(20.5px, 22px);
+      }
+    }
+  }
+
+  &:disabled {
+    background: var(--color-neutral-900);
+    border-color: var(--color-neutral-600);
+    color: var(--text-disable-neutro-500);
+    cursor: not-allowed;
+
+    .ui-button-component__icon-svg {
+      fill: var(--text-disable-neutro-500);
+    }
+
+    &:hover {
+      background: var(--color-neutral-900);
+    }
+
+    &:active {
+      background: var(--color-neutral-900);
+    }
+  }
+}

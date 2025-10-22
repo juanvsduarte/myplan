@@ -1,0 +1,39 @@
+:root {
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+}
+
+@mixin paragraph-1 {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@mixin paragraph-2 {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@mixin heading-4 {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+@mixin heading-5 {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+@mixin heading-6 {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+@mixin overline {
+  font-size: 10px;
+  line-height: 14px;
+}
+
+@mixin caption {
+  font-size: 12px;
+  line-height: 16px;
+}

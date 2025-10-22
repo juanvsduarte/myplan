@@ -1,0 +1,40 @@
+#ui-modal-area {
+  z-index: 1000;
+  position: fixed;
+  background: rgba(0, 0, 0, 0.25);
+  height: 100vh;
+  width: 100vw;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.ui-modal-area__wrapper {
+  &--exiting {
+    opacity: 0;
+  }
+}
+
+.ui-modal-area__item {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+  z-index: 1;
+
+  &--visible {
+    opacity: 1;
+  }
+
+  &--exiting {
+    opacity: 0;
+  }
+
+  .ui-modal-component__backdrop {
+    background: transparent !important;
+  }
+}

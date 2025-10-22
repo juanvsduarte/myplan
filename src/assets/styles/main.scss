@@ -1,0 +1,32 @@
+@use '@/assets/styles/reset.scss';
+
+* {
+  font-family: 'Raleway', sans-serif !important;
+  font-feature-settings:
+    'pnum' on,
+    'lnum' on;
+  font-style: normal;
+  box-sizing: border-box;
+
+  &::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--color-primary-100);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-neutral-800);
+    border-radius: 9px;
+  }
+}
+
+html,
+body {
+  margin: 0 !important;
+}
+
+body {
+  background: var(--primary-color);
+}

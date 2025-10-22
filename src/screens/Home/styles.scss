@@ -1,0 +1,49 @@
+.home-page {
+  &__container {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+
+    .permissions-section {
+      margin-top: 20px;
+      margin-bottom: 20px;
+      padding: 20px;
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+      h2 {
+        margin-bottom: 15px;
+        font-size: 1.5rem;
+      }
+
+      .permissions-list {
+        margin-top: 20px;
+
+        ul {
+          list-style-type: none;
+          padding: 0;
+
+          li {
+            margin-bottom: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid #007bff;
+
+            strong {
+              display: block;
+              margin-bottom: 5px;
+              font-size: 1.1rem;
+            }
+
+            p {
+              margin: 0;
+              color: #6c757d;
+            }
+          }
+        }
+      }
+    }
+  }
+}

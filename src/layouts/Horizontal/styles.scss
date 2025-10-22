@@ -1,0 +1,17 @@
+.horizontal-layout__wrapper {
+  display: flex;
+  flex-direction: column;
+  .horizontal-layout__container {
+    height: 100%;
+    padding: 72px 29px 0;
+    min-height: calc(100dvh - 62px);
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .horizontal-layout__wrapper {
+    .horizontal-layout__container {
+      padding: 72px 16px 0;
+    }
+  }
+}

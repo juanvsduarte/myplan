@@ -1,0 +1,46 @@
+:root {
+  --color-white: #fff;
+  --color-black: #000;
+
+  // primary
+  --color-primary-100: #fff;
+  --color-primary-400: #974900;
+  --color-primary-700: #ff8d2e;
+  --color-primary-900: #ffdbc4;
+  --color-primary-950: #ffede2;
+
+  // neutral
+  --color-neutral-300: #4c4541;
+  --color-neutral-600: #998f8a;
+  --color-neutral-800: #cfc4be;
+  --color-neutral-900: #ece0db;
+
+  // bluish-grey
+  --color-bluish-grey-990: #eceff1;
+
+  // grey
+  --color-grey-700: #e0e0e0;
+  --color-grey-800: #eee;
+
+  // green
+  --color-green-500: #4caf50;
+
+  // orange
+  --color-orange-500: #ff9800;
+
+  // red
+  --color-red-200: #c62828;
+  --color-red-300: #d32f2f;
+  --color-red-400: #e53935;
+  --color-red-500: #f44336;
+  --color-red-800: #ef9a9a;
+  --color-red-900: #ffcdd2;
+
+  // blue
+  --color-blue-500: #2196f3;
+
+  --color-background: rgba(235, 235, 235, 0.8);
+  --text-disable-neutro-500: #7e7570;
+  --events-hover: #9f5714;
+  --events-pressing: #a45f1f;
+}

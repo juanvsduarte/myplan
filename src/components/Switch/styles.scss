@@ -1,0 +1,133 @@
+@mixin switch-size($width, $height, $thumb-size, $thumb-margin-y, $thumb-margin-x, $font-mixin) {
+  .ui-switch-component__label {
+    @if $font-mixin == 'heading-6' {
+      @include heading-6;
+    } @else if $font-mixin == 'paragraph-1' {
+      @include paragraph-1;
+    } @else if $font-mixin == 'caption' {
+      @include caption;
+    }
+  }
+
+  .ui-switch-component__switch {
+    width: $width;
+    height: $height;
+
+    .ui-switch-component__slider {
+      width: $width;
+      height: $height;
+    }
+
+    .ui-switch-component__thumb {
+      width: $thumb-size;
+      height: $thumb-size;
+      margin: $thumb-margin-y $thumb-margin-x;
+    }
+  }
+
+  &.--checked {
+    .ui-switch-component__switch {
+      .ui-switch-component__thumb {
+        transform: translateX($width - $thumb-size - ($thumb-margin-x * 2));
+      }
+    }
+  }
+}
+
+.ui-switch-component__wrapper {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: fit-content;
+  width: fit-content;
+
+  .ui-switch-component__label {
+    user-select: none;
+    color: var(--color-neutral-300);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .ui-switch-component__switch {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    .ui-switch-component__input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .ui-switch-component__slider {
+      position: absolute;
+      background: var(--color-neutral-900);
+      transition: 0.3s;
+      border-radius: 50px;
+    }
+
+    .ui-switch-component__thumb {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--color-primary-100);
+      transition: 0.3s;
+      box-shadow: -1px 2px 3px 0px rgba(23, 18, 14, 0.25);
+    }
+  }
+
+  &.--size-xl {
+    @include switch-size(54px, 30px, 20px, 5px, 4px, 'heading-6');
+  }
+  &.--size-lg {
+    @include switch-size(42px, 24px, 14px, 5px, 4px, 'paragraph-1');
+  }
+  &.--size-md {
+    @include switch-size(34px, 18px, 12px, 3px, 4px, 'paragraph-1');
+  }
+  &.--size-sm {
+    @include switch-size(22px, 12px, 8px, 2px, 3px, 'caption');
+  }
+
+  &.--checked {
+    .ui-switch-component__slider {
+      background: var(--color-primary-400);
+    }
+  }
+
+  &.--reverse {
+    flex-direction: row-reverse;
+  }
+
+  &:hover {
+    .ui-switch-component__slider {
+      background: var(--color-neutral-800);
+    }
+    &.--checked .ui-switch-component__slider {
+      background: var(--events-hover);
+    }
+  }
+
+  &:active {
+    .ui-switch-component__slider {
+      background: var(--color-neutral-300);
+    }
+    &.--checked .ui-switch-component__slider {
+      background: var(--events-pressing);
+    }
+  }
+
+  &.--disabled {
+    .ui-switch-component__switch {
+      cursor: not-allowed;
+
+      .ui-switch-component__slider {
+        background: var(--color-neutral-800);
+      }
+
+      .ui-switch-component__thumb {
+        background: var(--color-neutral-900);
+      }
+    }
+  }
+}

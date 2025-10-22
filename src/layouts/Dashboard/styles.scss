@@ -1,0 +1,18 @@
+.dashboard-layout {
+    min-height: 100vh;
+    background-color: var(--color-white);
+
+    &__content {
+        margin-left: 0;
+        transition: margin-left 0.3s ease;
+        min-height: calc(100vh - 64px);
+    }
+
+    &__content--sidebar-open {
+        margin-left: 250px;
+    }
+
+    &__content--sidebar-closed {
+        margin-left: 64px;
+    }
+}

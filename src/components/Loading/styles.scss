@@ -1,0 +1,17 @@
+.ui-loading-component__container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-background);
+  backdrop-filter: blur(20px);
+  width: 100%;
+  height: 100%;
+
+  .ui-loading-icon__container {
+    height: 50px;
+    width: 50px;
+    circle {
+      fill: var(--color-primary-400);
+    }
+  }
+}

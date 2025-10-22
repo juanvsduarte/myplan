@@ -1,0 +1,12 @@
+.ui-footer-component__wrapper {
+  @include overline;
+  color: var(--color-neutral-300);
+  padding: 24px 29px;
+  text-align: end;
+
+  span {
+    color: var(--color-primary-700);
+  }
+
+  font-weight: var(--font-weight-normal);
+}
