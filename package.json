@@ -8,7 +8,7 @@
     "npm": "10.9.2"
   },
   "scripts": {
-    "dev": "npm run generate-translation-keys && concurrently \"vite --port 8080 \" \"npm run generate-translation-keys:watch\"",
+    "dev": "npm run generate-translation-keys && concurrently \"vite --port 8084 \" \"npm run generate-translation-keys:watch\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",

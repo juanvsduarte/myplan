@@ -1,0 +1,13 @@
+# Reduce context size; Dockerfile copies only ./dist
+node_modules
+.git
+.vscode
+*.log
+*.cache
+dist/*.map
+src
+public
+scripts
+coverage
+.DS_Store
+Thumbs.db

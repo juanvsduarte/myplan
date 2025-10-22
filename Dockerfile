@@ -26,4 +26,4 @@ COPY ./dist .
 EXPOSE 8080
  
 # Comando para iniciar a aplicação quando o container for executado
-CMD ["pm2", "dev", "/var/www/html", "8080", "--no-daemon", "--spa"]
+CMD ["pm2", "serve", "/var/www/html", "8080", "--no-daemon", "--spa"]
