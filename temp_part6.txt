@@ -1,0 +1,250 @@
+            </label>
+
+            <button
+              type="button"
+              className="forecast__button forecast__button--primary"
+              onClick={() => {
+                setActionState(INITIAL_ACTION_STATE);
+                setIsForecastDialogOpen(true);
+              }}
+            >
+              <Plus size={18} />
+              <span>Executar Previsão</span>
+            </button>
+          </div>
+        </header>
+
+        <section className="forecast__metric-grid">
+          <article className="forecast__metric-card">
+            <header className="forecast__metric-header">
+              <span className="forecast__metric-title">Acurácia</span>
+              <Target className="forecast__metric-icon" size={18} />
+            </header>
+            <strong className="forecast__metric-value">{accuracy.toFixed(1)}%</strong>
+            <span className="forecast__metric-helper">vs. Mês Anterior</span>
+          </article>
+
+          <article className="forecast__metric-card">
+            <header className="forecast__metric-header">
+              <span className="forecast__metric-title">Tendência</span>
+              <TrendingUp className="forecast__metric-icon" size={18} />
+            </header>
+            <strong className="forecast__metric-value">
+              {trend >= 0 ? '+' : ''}
+              {trend.toFixed(1)}%
+            </strong>
+            <span className="forecast__metric-helper">Crescimento projetado</span>
+          </article>
+
+          <article className="forecast__metric-card">
+            <header className="forecast__metric-header">
+              <span className="forecast__metric-title">Bias</span>
+              <BarChart3 className="forecast__metric-icon" size={18} />
+            </header>
+            <strong className="forecast__metric-value">{bias.toFixed(1)}%</strong>
+            <span className="forecast__metric-helper">Previsão vs. Realizado</span>
+          </article>
+
+          <article className="forecast__metric-card">
+            <header className="forecast__metric-header">
+              <span className="forecast__metric-title">Confiança</span>
+              <CheckCircle className="forecast__metric-icon" size={18} />
+            </header>
+            <strong className="forecast__metric-value">{confidence.toFixed(1)}%</strong>
+            <span className="forecast__metric-helper">Nível de confiança do modelo</span>
+          </article>
+        </section>
+
+        <section className="forecast__card">
+          <header className="forecast__card-header">
+            <div>
+              <h2 className="forecast__card-title">Visualização da Previsão</h2>
+              <p className="forecast__card-subtitle">
+                Compare histórico e principais modelos de previsão.
+              </p>
+            </div>
+          </header>
+
+          <div className="forecast__chart">
+            {chartData.length > 0 ? (
+              <ResponsiveContainer>
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={12} />
+                  <YAxis tickLine={false} axisLine={false} tickMargin={12} width={80} />
+                  <Tooltip
+                    contentStyle={{ borderRadius: 12, border: '1px solid #e5e7eb' }}
+                    formatter={(value: unknown, name: string | number) => [
+                      Number(value ?? 0).toLocaleString('pt-BR'),
+                      legendLabels[String(name)] ?? String(name),
+                    ]}
+                    labelFormatter={(label) => `Período: ${label}`}
+                  />
+                  <Legend verticalAlign="bottom" content={renderLegend} />
+                  <Line
+                    type="monotone"
+                    dataKey="history"
+                    stroke={legendColors.history}
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    name={legendLabels.history}
+                    hide={hiddenLines.history}
+                  />
+                  {models.map((model) => (
+                    <Line
+                      key={model}
+                      type="monotone"
+                      dataKey={model}
+                      stroke={legendColors[model]}
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                      connectNulls
+                      name={legendLabels[model]}
+                      hide={hiddenLines[model]}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="forecast__empty-state">
+                Nenhum dado de previsão disponível para o cenário selecionado.
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="forecast__card">
+          <header className="forecast__card-header forecast__card-header--table">
+            <div>
+              <h2 className="forecast__card-title">Dados de Previsão</h2>
+              <p className="forecast__card-subtitle">
+                Distribuição detalhada por família, tipo de produto e SKU.
+              </p>
+            </div>
+
+            <div className="forecast__table-actions">
+              <button
+                type="button"
+                className="forecast__button forecast__button--ghost forecast__button--filter"
+                title="Filtrar"
+                aria-label="Filtrar"
+                onClick={() => setIsFilterOpen(true)}
+              >
+                <Filter size={18} />
+                <span>Filtro</span>
+              </button>
+
+              <button
+                type="button"
+                className="forecast__button forecast__button--primary"
+                onClick={() => {
+                  setActionState(INITIAL_ACTION_STATE);
+                  setIsForecastDialogOpen(true);
+                }}
+              >
+                <Plus size={18} />
+                <span>Nova previsão</span>
+              </button>
+              {totalPages > 1 && (
+                <div className="forecast__pagination">
+                  <button
+                    type="button"
+                    className="forecast__button forecast__button--icon"
+                    onClick={() => setCurrentPage((page) => Math.max(0, page - 1))}
+                    disabled={currentPage === 0}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <span className="forecast__pagination-info">
+                    Página {currentPage + 1} de {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="forecast__button forecast__button--icon"
+                    onClick={() => setCurrentPage((page) => Math.min(totalPages - 1, page + 1))}
+                    disabled={currentPage >= totalPages - 1}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="forecast__button forecast__button--ghost"
+                onClick={handleSave}
+              >
+                <Save size={18} />
+                <span>Salvar</span>
+              </button>
+            </div>
+          </header>
+
+          <div className="forecast__table-wrapper">
+            <table className="forecast__table">
+              <thead>
+                <tr>
+                  <th className="forecast__table-heading forecast__table-heading--product">Produto</th>
+                  <th className="forecast__table-heading forecast__table-heading--share">Share</th>
+                  {paginatedDateHeaders.map((header) => (
+                    <th key={header} className="forecast__table-heading forecast__table-heading--numeric">
+                      {header}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {editableTableData.length > 0 ? (
+                  editableTableData.map((family) => (
+                    <CollapsibleRow
+                      key={family.name}
+                      item={family}
+                      dateHeaders={paginatedDateHeaders}
+                      onQuantityChange={handleQuantityChange}
+                    />
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={paginatedDateHeaders.length + 2}
+                      className="forecast__table-empty-state"
+                    >
+                      Nenhum dado de previsão encontrado para o cenário selecionado.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      {isFilterOpen &&
+        createPortal(
+          (
+            <div
+              className="forecast__filter-backdrop"
+              onClick={() => setIsFilterOpen(false)}
+            >
+              <aside
+                className="forecast__filter-drawer"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Filtros"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <header className="forecast__filter-header">
+                  <h2 className="forecast__filter-title">Filtros</h2>
+                </header>
+                <div className="forecast__filter-body">
+                  <div className="forecast__field">
+                    <label htmlFor="filter-scenario">Cenário</label>
+                    <select
+                      id="filter-scenario"
+                      value={tempSelectedScenario || selectedScenario}
+                      onChange={(event) => setTempSelectedScenario(event.target.value)}
+                      className="forecast__select"
+                      disabled={scenarios.length === 0}
+                    >
+                      {scenarios.map((scenario) => (
+                        <option key={scenario} value={scenario}>

@@ -1,0 +1,20 @@
+        stopLoading();
+      });
+  }, [
+    cookies.userInfo,
+    redirectToLogin,
+    startLoading,
+    stopLoading,
+    updateSitesAndPermissions,
+  ]);
+
+  React.useEffect(() => {
+    verifyConnection(cookies.userInfo, cookies.permissions, cookies.company);
+  }, [cookies.company, cookies.permissions, cookies.userInfo, verifyConnection]);
+
+  return (
+    <HorizontalLayout>
+      <Outlet />
+    </HorizontalLayout>
+  );
+}

@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Loader2,
   Filter,
+  Calendar,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import {
@@ -30,22 +31,23 @@ import {
   YAxis,
   Tooltip,
   Legend,
+  Brush,
+  ReferenceLine,
 } from 'recharts';
+ 
 import type { Props as LegendContentProps } from 'recharts/types/component/DefaultLegendContent';
 import { format, parseISO, startOfWeek, parse } from 'date-fns';
 
-import {
-  runForecast,
-  saveForecast,
-  type ForecastActionState,
-  type RunForecastPayload,
-  type SaveForecastEntry,
-} from './actions';
+import { runForecast, type ForecastActionState, type RunForecastPayload, type SaveForecastEntry } from './actions';
 import { useToastification } from '@/components/Toastification/providers/ToastificationProvider';
 
 import type { ForecastProps } from './types';
 
 import './styles.scss';
+import { useHttpClient } from '@/hooks/HttpClient/useHttpClient';
+import { useSitesSelector } from '@/components/Navbar/useSitesSelector';
+import { useLoading } from '@/components/Loading';
+import { buildMyIndApiUrl } from '@/components/Navbar/useEnvironmentLinks';
 
 type DataRow = {
   name: string;
@@ -97,29 +99,9 @@ const CHART_COLORS = ['#f97316', '#2563eb', '#16a34a', '#8b5cf6', '#facc15'];
 
 type BaseChartTemplateItem = Omit<ForecastApiItem, 'cenario'>;
 
-const BASE_CHART_TEMPLATE: BaseChartTemplateItem[] = [
-  { data: '2024-01-01', faturamento: 118000, previsao: 122000, modelo: 'Modelo A', bestmodel: true, erro_absoluto: 4000 },
-  { data: '2024-01-01', faturamento: 118000, previsao: 119500, modelo: 'Modelo B', bestmodel: false, erro_absoluto: 2500 },
-  { data: '2024-02-01', faturamento: 121500, previsao: 124800, modelo: 'Modelo A', bestmodel: true, erro_absoluto: 3300 },
-  { data: '2024-02-01', faturamento: 121500, previsao: 120900, modelo: 'Modelo B', bestmodel: false, erro_absoluto: 2600 },
-  { data: '2024-03-01', faturamento: 125200, previsao: 128400, modelo: 'Modelo A', bestmodel: true, erro_absoluto: 3200 },
-  { data: '2024-03-01', faturamento: 125200, previsao: 123600, modelo: 'Modelo B', bestmodel: false, erro_absoluto: 2800 },
-  { data: '2024-04-01', faturamento: 129000, previsao: 132500, modelo: 'Modelo A', bestmodel: true, erro_absoluto: 3500 },
-  { data: '2024-04-01', faturamento: 129000, previsao: 126800, modelo: 'Modelo B', bestmodel: false, erro_absoluto: 3100 },
-  { data: '2024-05-01', faturamento: 131400, previsao: 135200, modelo: 'Modelo A', bestmodel: true, erro_absoluto: 3200 },
-  { data: '2024-05-01', faturamento: 131400, previsao: 129100, modelo: 'Modelo B', bestmodel: false, erro_absoluto: 2900 },
-  { data: '2024-06-01', faturamento: 134800, previsao: 138600, modelo: 'Modelo A', bestmodel: true, erro_absoluto: 3800 },
-  { data: '2024-06-01', faturamento: 134800, previsao: 132400, modelo: 'Modelo B', bestmodel: false, erro_absoluto: 3100 },
-];
+const BASE_CHART_TEMPLATE: BaseChartTemplateItem[] = [];
 
-const BASE_MONTHS = [
-  '2024-01-01',
-  '2024-02-01',
-  '2024-03-01',
-  '2024-04-01',
-  '2024-05-01',
-  '2024-06-01',
-];
+const BASE_MONTHS: string[] = [];
 
 type TableStructureSku = {
   code: string;
@@ -139,90 +121,7 @@ type TableStructureFamily = {
   types: TableStructureType[];
 };
 
-const TABLE_STRUCTURE: TableStructureFamily[] = [
-  {
-    name: 'Bebidas',
-    types: [
-      {
-        name: 'Refrigerantes',
-        share: 0.62,
-        skus: [
-          {
-            code: 'REF-001',
-            share: 0.55,
-            forecast: [42000, 43200, 44500, 45200, 46100, 47000],
-            actual: [41000, 42100, 43600, 44000, 45000, 45800],
-          },
-          {
-            code: 'REF-002',
-            share: 0.45,
-            forecast: [31000, 32000, 33200, 34000, 34700, 35400],
-            actual: [30200, 31000, 32100, 32800, 33400, 34000],
-          },
-        ],
-      },
-      {
-        name: 'Sucos',
-        share: 0.38,
-        skus: [
-          {
-            code: 'SUC-001',
-            share: 0.58,
-            forecast: [28000, 28600, 29200, 30000, 30700, 31500],
-            actual: [27200, 27900, 28500, 29200, 29800, 30500],
-          },
-          {
-            code: 'SUC-002',
-            share: 0.42,
-            forecast: [21000, 21600, 22200, 22800, 23300, 23800],
-            actual: [20400, 21000, 21500, 22000, 22500, 22900],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    name: 'Snacks',
-    types: [
-      {
-        name: 'Salgados',
-        share: 0.57,
-        skus: [
-          {
-            code: 'SAL-001',
-            share: 0.52,
-            forecast: [26000, 26800, 27500, 28300, 28900, 29600],
-            actual: [25200, 26000, 26800, 27400, 28000, 28600],
-          },
-          {
-            code: 'SAL-002',
-            share: 0.48,
-            forecast: [19500, 20200, 20800, 21400, 22000, 22500],
-            actual: [18900, 19500, 20100, 20600, 21000, 21400],
-          },
-        ],
-      },
-      {
-        name: 'Doces',
-        share: 0.43,
-        skus: [
-          {
-            code: 'DOC-001',
-            share: 0.6,
-            forecast: [18000, 18600, 19100, 19700, 20200, 20800],
-            actual: [17400, 18000, 18400, 18900, 19400, 19900],
-          },
-          {
-            code: 'DOC-002',
-            share: 0.4,
-            forecast: [13500, 14000, 14500, 15000, 15400, 15900],
-            actual: [13000, 13400, 13800, 14200, 14600, 15000],
-          },
-        ],
-      },
-    ],
-  },
-];
+const TABLE_STRUCTURE: TableStructureFamily[] = [];
 
 const generateChartItems = (
   scenarioName: string,
@@ -288,16 +187,6 @@ const generateTableItems = (
 
   return items;
 };
-
-const INITIAL_SCENARIOS = ['Cenário Base', 'Cenário Alternativo'];
-const INITIAL_CHART_ITEMS = [
-  ...generateChartItems('Cenário Base', 1, 0),
-  ...generateChartItems('Cenário Alternativo', 1.07, 1),
-];
-const INITIAL_TABLE_ITEMS = [
-  ...generateTableItems('Cenário Base', 1, 'base'),
-  ...generateTableItems('Cenário Alternativo', 1.05, 'alt'),
-];
 
 const formatShare = (share: number | null): string => {
   if (share === null || Number.isNaN(share)) {
@@ -388,23 +277,29 @@ const CollapsibleRow: React.FC<{
 const Forecast: React.FC<ForecastProps> = () => {
   const { showToast } = useToastification();
 
-  const [scenarios, setScenarios] = useState<string[]>(INITIAL_SCENARIOS);
-  const [selectedScenario, setSelectedScenario] = useState<string>(INITIAL_SCENARIOS[0] ?? '');
+  const [scenarios, setScenarios] = useState<string[]>([]);
+  const [selectedScenario, setSelectedScenario] = useState<string>('');
 
   const [granularity, setGranularity] = useState<'D' | 'W' | 'M'>('M');
   const [horizon, setHorizon] = useState<string>('12');
   const [aggregation, setAggregation] = useState<'FAMILIA' | 'TIPOPRODUTO' | 'SKU'>('FAMILIA');
   const [isForecastDialogOpen, setIsForecastDialogOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [customRange, setCustomRange] = useState<{ start: string; end: string }>({ start: '', end: '' });
+  const [quickMonths, setQuickMonths] = useState<number | null>(12);
+  const [tempCustomRange, setTempCustomRange] = useState<{ start: string; end: string }>(customRange);
+  const [tempQuickMonths, setTempQuickMonths] = useState<number | null>(12);
 
   const [currentPage, setCurrentPage] = useState(0);
+  const [tempSelectedScenario, setTempSelectedScenario] = useState<string>('');
 
-  const [apiChartData, setApiChartData] = useState<ForecastApiItem[]>(INITIAL_CHART_ITEMS);
-  const [tableData, setTableData] = useState<DisaggregatedForecastItem[]>(INITIAL_TABLE_ITEMS);
+  const [apiChartData, setApiChartData] = useState<ForecastApiItem[]>([]);
+  const [tableData, setTableData] = useState<DisaggregatedForecastItem[]>([]);
   const [editableTableData, setEditableTableData] = useState<DataRow[]>([]);
 
   const [actionState, setActionState] = useState<ForecastActionState>(INITIAL_ACTION_STATE);
   const [isGeneratingForecast, setIsGeneratingForecast] = useState(false);
+  const [isSavingConsensus, setIsSavingConsensus] = useState(false);
   const [hiddenLines, setHiddenLines] = useState<Record<string, boolean>>({});
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -426,6 +321,35 @@ const Forecast: React.FC<ForecastProps> = () => {
   }, [selectedScenario]);
 
   useEffect(() => {
+    if (isFilterOpen) {
+      setTempCustomRange(customRange);
+      setTempQuickMonths(quickMonths);
+      setTempSelectedScenario(selectedScenario);
+    }
+  }, [isFilterOpen, customRange, quickMonths, selectedScenario]);
+
+  const formatDateInput = useCallback((d: Date): string => format(d, 'yyyy-MM-dd'), []);
+  const applyQuickMonths = useCallback(
+    (months: number) => {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), 1); // início do mês atual
+      const end = new Date(now.getFullYear(), now.getMonth() + months + 1, 0); // último dia do mês N à frente
+      setTempCustomRange({ start: formatDateInput(start), end: formatDateInput(end) });
+      setTempQuickMonths(months);
+    },
+    [formatDateInput],
+  );
+
+  const applyFilters = useCallback(() => {
+    setCustomRange(tempCustomRange);
+    setQuickMonths(tempQuickMonths);
+    if (tempSelectedScenario) {
+      setSelectedScenario(tempSelectedScenario);
+    }
+    setIsFilterOpen(false);
+  }, [tempCustomRange, tempQuickMonths, tempSelectedScenario]);
+
+  useEffect(() => {
     if (!selectedScenario && scenarios.length > 0) {
       setSelectedScenario(scenarios[0]);
     }
@@ -436,12 +360,52 @@ const Forecast: React.FC<ForecastProps> = () => {
       return { headers: [] as string[], rows: [] as DataRow[], granularity: 'M' as const };
     }
 
-    const filtered = tableData.filter((item) => item.cenario === selectedScenario);
+    const inRange = (() => {
+      const hasCustom = Boolean(customRange.start && customRange.end);
+      const months = quickMonths ?? null;
+      if (hasCustom) {
+        const startTs = new Date(customRange.start).getTime();
+        const endTs = new Date(customRange.end).getTime();
+        return (dateStr: string) => {
+          const ts = new Date(dateStr).getTime();
+          return ts >= startTs && ts <= endTs;
+        };
+      }
+      if (Number.isFinite(months) && (months as number) > 0) {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0).getTime();
+        return (dateStr: string) => {
+          const ts = new Date(dateStr).getTime();
+          return ts >= start && ts <= end;
+        };
+      }
+      return () => true;
+    })();
+
+    const filtered = tableData.filter((item) => item.cenario === selectedScenario && inRange(item.data));
     if (filtered.length === 0) {
       return { headers: [] as string[], rows: [] as DataRow[], granularity: 'M' as const };
     }
 
     const scenarioGranularity = filtered[0].granularidade as 'D' | 'W' | 'M';
+    const now = new Date();
+    let threshold = new Date(now);
+    switch (scenarioGranularity) {
+      case 'D':
+        threshold = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        break;
+      case 'W':
+        threshold = startOfWeek(now, { weekStartsOn: 1 });
+        break;
+      case 'M':
+      default:
+        threshold = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+    }
+    const filteredFuture = filtered.filter((item) => new Date(item.data).getTime() >= threshold.getTime());
+    // Se não houver dados futuros, usa o conjunto filtrado completo para não esvaziar a tabela
+    const sourceItems = filteredFuture.length > 0 ? filteredFuture : filtered;
 
     let formatHeader: (date: Date) => string;
     let sortHeaders: (a: string, b: string) => number;
@@ -483,18 +447,52 @@ const Forecast: React.FC<ForecastProps> = () => {
         break;
     }
 
-    const headersSet = new Set<string>();
-    filtered.forEach((item) => {
-      headersSet.add(formatHeader(parseISO(item.data)));
-    });
-    const headers = Array.from(headersSet).sort(sortHeaders);
+    let headers: string[] = [];
+    if (scenarioGranularity === 'M') {
+      const monthsSelected = Number.isFinite(quickMonths) && (quickMonths as number) > 0
+        ? (quickMonths as number)
+        : null;
+      const hasCustom = Boolean(customRange.start && customRange.end);
+
+      if (monthsSelected) {
+        const start = new Date(threshold.getFullYear(), threshold.getMonth(), 1);
+        headers = Array.from({ length: monthsSelected }, (_, i) =>
+          formatHeader(new Date(start.getFullYear(), start.getMonth() + i, 1)),
+        );
+      } else if (hasCustom) {
+        const startD = new Date(customRange.start);
+        const endD = new Date(customRange.end);
+        const startMonth = new Date(startD.getFullYear(), startD.getMonth(), 1);
+        const endMonth = new Date(endD.getFullYear(), endD.getMonth(), 1);
+        const diffMonths =
+          (endMonth.getFullYear() - startMonth.getFullYear()) * 12 +
+          (endMonth.getMonth() - startMonth.getMonth()) +
+          1;
+        const count = Math.max(1, diffMonths);
+        headers = Array.from({ length: count }, (_, i) =>
+          formatHeader(new Date(startMonth.getFullYear(), startMonth.getMonth() + i, 1)),
+        );
+      } else {
+        const headersSet = new Set<string>();
+        sourceItems.forEach((item) => {
+          headersSet.add(formatHeader(parseISO(item.data)));
+        });
+        headers = Array.from(headersSet).sort(sortHeaders);
+      }
+    } else {
+      const headersSet = new Set<string>();
+      sourceItems.forEach((item) => {
+        headersSet.add(formatHeader(parseISO(item.data)));
+      });
+      headers = Array.from(headersSet).sort(sortHeaders);
+    }
 
     const families = new Map<
       string,
       Map<string, Map<string, DisaggregatedForecastItem[]>>
     >();
 
-    filtered.forEach((item) => {
+    sourceItems.forEach((item) => {
       if (!families.has(item.familia)) {
         families.set(item.familia, new Map());
       }
@@ -575,7 +573,7 @@ const Forecast: React.FC<ForecastProps> = () => {
     });
 
     return { headers, rows, granularity: scenarioGranularity };
-  }, [selectedScenario, tableData]);
+  }, [selectedScenario, tableData, customRange, quickMonths]);
 
   useEffect(() => {
     setEditableTableData(JSON.parse(JSON.stringify(processed.rows)) as DataRow[]);
@@ -589,16 +587,7 @@ const Forecast: React.FC<ForecastProps> = () => {
 
   const dateHeaders = processed.headers;
 
-  const {
-    chartData,
-    models,
-    accuracy,
-    trend,
-    bias,
-    confidence,
-    legendLabels,
-    legendColors,
-  } = useMemo(() => {
+  const { chartData, models, legendLabels, legendColors } = useMemo(() => {
     if (!selectedScenario) {
       return {
         chartData: [] as ChartDataItem[],
@@ -636,60 +625,88 @@ const Forecast: React.FC<ForecastProps> = () => {
       legendColorsMap[model] = CHART_COLORS[index % CHART_COLORS.length];
     });
 
-    const aggregated = filtered.reduce(
-      (
-        acc: Record<string, { monthLabel: string; history: number | null; [key: string]: number | string | null }>,
-        item,
-      ) => {
-        const date = new Date(item.data);
-        const monthKey = format(date, 'yyyy-MM');
-        if (!acc[monthKey]) {
-          acc[monthKey] = {
-            monthLabel: format(date, 'MM/yy'),
-            history: null,
-          };
-          uniqueModels.forEach((model) => {
-            acc[monthKey][model] = null;
-          });
+    // Ajusta agregação do gráfico conforme granularidade do cenário
+    const gran: 'D' | 'W' | 'M' = processed.granularity ?? 'M';
+    const nowDate = new Date();
+    const startOfCurrentDayTs = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
+    const startOfNextDayTs = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + 1).getTime();
+    const startOfCurrentWeek = startOfWeek(nowDate, { weekStartsOn: 1 });
+    const startOfCurrentWeekTs = startOfCurrentWeek.getTime();
+    const startOfNextWeekTs = startOfWeek(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + 7), {
+      weekStartsOn: 1,
+    }).getTime();
+    const startOfCurrentMonthTs = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1).getTime();
+    const startOfNextMonthTs = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 1).getTime();
+
+    type Bucket = { label: string; ts: number; history: number | null; [key: string]: number | string | null };
+    const aggregated = filtered.reduce((acc: Record<string, Bucket>, item) => {
+      const date = new Date(item.data);
+      let key: string;
+      let label: string;
+      let bucketTs: number;
+      switch (gran) {
+        case 'D': {
+          key = format(date, 'yyyy-MM-dd');
+          label = format(date, 'dd/MM');
+          bucketTs = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+          break;
         }
-
-        if (item.previsao && item.previsao !== 0) {
-          const current = (acc[monthKey][item.modelo] as number | null) ?? 0;
-          acc[monthKey][item.modelo] = current + item.previsao;
+        case 'W': {
+          const sow = startOfWeek(date, { weekStartsOn: 1 });
+          key = format(sow, 'yyyy-MM-dd');
+          label = format(sow, 'dd/MM');
+          bucketTs = sow.getTime();
+          break;
         }
-
-        return acc;
-      },
-      {},
-    );
-
-    const historyValues = filtered.reduce(
-      (acc: Record<string, Set<number>>, item) => {
-        const monthKey = format(new Date(item.data), 'yyyy-MM');
-        if (item.faturamento !== null && item.faturamento !== undefined) {
-          if (!acc[monthKey]) {
-            acc[monthKey] = new Set();
-          }
-          acc[monthKey].add(item.faturamento);
+        case 'M':
+        default: {
+          key = format(date, 'yyyy-MM');
+          label = format(date, 'MM/yy');
+          bucketTs = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
         }
-        return acc;
-      },
-      {},
-    );
-
-    Object.entries(aggregated).forEach(([monthKey, value]) => {
-      if (historyValues[monthKey]) {
-        const faturamentos = Array.from(historyValues[monthKey]);
-        value.history = faturamentos.reduce((sum, current) => sum + current, 0);
       }
-    });
 
-    const formattedChartData = Object.entries(aggregated)
+      if (!acc[key]) {
+        acc[key] = { label, ts: bucketTs, history: null } as Bucket;
+        uniqueModels.forEach((model) => {
+          acc[key][model] = null;
+        });
+      }
+
+      const itemTs = date.getTime();
+      const isCurrentBucket =
+        (gran === 'D' && itemTs >= startOfCurrentDayTs && itemTs < startOfNextDayTs) ||
+        (gran === 'W' && itemTs >= startOfCurrentWeekTs && itemTs < startOfNextWeekTs) ||
+        (gran === 'M' && itemTs >= startOfCurrentMonthTs && itemTs < startOfNextMonthTs);
+      const isPast =
+        (gran === 'D' && itemTs < startOfCurrentDayTs) ||
+        (gran === 'W' && itemTs < startOfCurrentWeekTs) ||
+        (gran === 'M' && itemTs < startOfCurrentMonthTs);
+
+      if (isPast || isCurrentBucket) {
+        const histValue = (item.faturamento ?? item.previsao) ?? null;
+        if (histValue !== null) {
+          const currentHist = (acc[key].history as number | null) ?? 0;
+          acc[key].history = currentHist + histValue;
+        }
+      }
+      if (isCurrentBucket || (!isPast && !isCurrentBucket)) {
+        if (item.previsao && item.previsao !== 0) {
+          const current = (acc[key][item.modelo] as number | null) ?? 0;
+          acc[key][item.modelo] = current + item.previsao;
+        }
+      }
+
+      return acc;
+    }, {});
+
+    const formattedRaw = Object.entries(aggregated)
       .sort(([aKey], [bKey]) => aKey.localeCompare(bKey))
       .map(([, value]) => {
         const item: ChartDataItem = {
-          month: value.monthLabel as string,
+          month: value.label as string,
           history: (value.history as number | null) ?? null,
+          ts: value.ts as number,
         };
         uniqueModels.forEach((model) => {
           item[model] = (value[model] as number) ?? null;
@@ -697,58 +714,367 @@ const Forecast: React.FC<ForecastProps> = () => {
         return item;
       });
 
-    const bestModelData = filtered.filter((item) => item.bestmodel);
-
-    let calculatedAccuracy = 0;
-    let calculatedTrend = 0;
-    let calculatedBias = 0;
-    let calculatedConfidence = 0;
-
-    const mapeData = bestModelData.filter(
-      (item) => item.faturamento !== null && item.faturamento! > 0 && item.erro_absoluto !== null,
-    );
-
-    if (mapeData.length > 0) {
-      const percentageErrors = mapeData.map(
-        (item) => (item.erro_absoluto as number) / (item.faturamento as number),
-      );
-      const mape =
-        percentageErrors.reduce((sum, current) => sum + current, 0) / percentageErrors.length;
-      calculatedAccuracy = (1 - mape) * 100;
-      calculatedConfidence = calculatedAccuracy;
-    }
-
-    const sortedBestModel = [...bestModelData].sort(
-      (a, b) => new Date(a.data).getTime() - new Date(b.data).getTime(),
-    );
-    if (sortedBestModel.length > 1) {
-      const firstValue = sortedBestModel[0].previsao;
-      const lastValue = sortedBestModel[sortedBestModel.length - 1].previsao;
-      if (firstValue > 0) {
-        calculatedTrend = ((lastValue - firstValue) / firstValue) * 100;
-      }
-    }
-
-    const biasData = bestModelData.filter((item) => item.faturamento !== null);
-    if (biasData.length > 0) {
-      const sumForecast = biasData.reduce((sum, item) => sum + item.previsao, 0);
-      const sumActual = biasData.reduce((sum, item) => sum + (item.faturamento as number), 0);
-      if (sumActual > 0) {
-        calculatedBias = ((sumForecast - sumActual) / sumActual) * 100;
-      }
+    const now = new Date();
+    const hasCustom = Boolean(customRange.start && customRange.end);
+    const months = quickMonths ?? null;
+    let chartData = formattedRaw;
+    if (Number.isFinite(months) && (months as number) > 0) {
+      // Janela simétrica pelo tempo: [hoje - m meses .. hoje + m meses]
+      const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1).getTime();
+      const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0).getTime();
+      chartData = formattedRaw.filter((row) => {
+        const ts = (row as any).ts as number | undefined;
+        return typeof ts === 'number' ? ts >= start && ts <= end : true;
+      });
+    } else if (hasCustom) {
+      const startTs = new Date(customRange.start).getTime();
+      const endTs = new Date(customRange.end).getTime();
+      chartData = formattedRaw.filter((row) => {
+        const ts = (row as any).ts as number | undefined;
+        return typeof ts === 'number' ? ts >= startTs && ts <= endTs : true;
+      });
     }
 
     return {
-      chartData: formattedChartData,
+      chartData,
       models: uniqueModels,
-      accuracy: calculatedAccuracy,
-      trend: calculatedTrend,
-      bias: calculatedBias,
-      confidence: calculatedConfidence,
       legendLabels: legendLabelsMap,
       legendColors: legendColorsMap,
     };
+  }, [apiChartData, selectedScenario, customRange, quickMonths, processed.granularity]);
+
+  // Métricas no padrão do Dashboard, aplicadas ao cenário selecionado
+  const scenarioDashboardMetrics = useMemo(() => {
+    if (!selectedScenario) {
+      return { accuracyPct: 0, mapePct: 0, growthPct: 0, seasonalIndex: 0 };
+    }
+
+    const filtered = apiChartData.filter((item) => item.cenario === selectedScenario);
+    if (filtered.length === 0) {
+      return { accuracyPct: 0, mapePct: 0, growthPct: 0, seasonalIndex: 0 };
+    }
+
+    type MonthlyAgg = { label: string; history: number; models: Record<string, number> };
+    const monthly = new Map<string, MonthlyAgg>();
+    const add = (dateStr: string, model: string, previsao: number, faturamento: number | null) => {
+      const d = new Date(dateStr);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = format(d, 'MM/yy');
+      if (!monthly.has(key)) monthly.set(key, { label, history: 0, models: {} });
+      const agg = monthly.get(key)!;
+      if (previsao && previsao !== 0) agg.models[model] = (agg.models[model] ?? 0) + previsao;
+      if (faturamento !== null && faturamento !== undefined) agg.history += Number(faturamento);
+    };
+
+    filtered.forEach((it) => add(String(it.data ?? ''), String(it.modelo ?? ''), Number(it.previsao ?? 0), (it.faturamento ?? null) as number | null));
+
+    const points = Array.from(monthly.values())
+      .sort((a, b) => a.label.localeCompare(b.label))
+      .map((v) => ({
+        label: v.label,
+        history: Math.round(v.history),
+        central: Math.round(Math.max(0, ...Object.values(v.models))) || 0,
+      }));
+
+    // MAPE e Acurácia
+    const apeList = points.filter((p) => p.history > 0).map((p) => (Math.abs(p.history - p.central) / p.history) * 100);
+    const mapePct = apeList.length > 0 ? apeList.reduce((s, v) => s + v, 0) / apeList.length : 0;
+    const accuracyPct = Math.max(0, Math.min(100, 100 - mapePct));
+
+    // Crescimento (history: primeiro vs último)
+    let growthPct = 0;
+    if (points.length > 1) {
+      const firstH = points[0].history;
+      const lastH = points[points.length - 1].history;
+      if (firstH > 0) growthPct = ((lastH - firstH) / firstH) * 100;
+    }
+
+    // Índice de sazonalidade (média do mês corrente / média geral)
+    let seasonalIndex = 0;
+    if (points.length > 0) {
+      const overall = points.filter((p) => p.history > 0).map((p) => p.history);
+      const overallMean = overall.length > 0 ? overall.reduce((s, v) => s + v, 0) / overall.length : 0;
+      const lastLabel = points[points.length - 1].label; // MM/yy
+      const mo = Number((lastLabel.split('/')[0] ?? '1'));
+      const monthHistory = points.filter((p) => Number((p.label.split('/')[0] ?? '1')) === mo && p.history > 0).map((p) => p.history);
+      const monthMean = monthHistory.length > 0 ? monthHistory.reduce((s, v) => s + v, 0) / monthHistory.length : 0;
+      seasonalIndex = overallMean > 0 ? monthMean / overallMean : 0;
+    }
+
+    return { accuracyPct, mapePct, growthPct, seasonalIndex };
   }, [apiChartData, selectedScenario]);
+
+  const { todayLabel, brushStartIndex, brushEndIndex } = useMemo(() => {
+    const now = new Date();
+    const gran: 'D' | 'W' | 'M' = processed.granularity ?? 'M';
+    const todayLabel =
+      gran === 'D'
+        ? format(now, 'dd/MM')
+        : gran === 'W'
+          ? format(startOfWeek(now, { weekStartsOn: 1 }), 'dd/MM')
+          : format(now, 'MM/yy');
+    const windowMonths = Number.isFinite(quickMonths) && (quickMonths as number) > 0 ? (quickMonths as number) : 12;
+    const total = chartData.length;
+    let centerIndex = chartData.findIndex((r: any) => r.month === todayLabel);
+    if (centerIndex === -1 && total > 0) {
+      const targetTs =
+        gran === 'D'
+          ? new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+          : gran === 'W'
+            ? startOfWeek(now, { weekStartsOn: 1 }).getTime()
+            : new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      let bestIdx = 0;
+      let bestDelta = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < total; i++) {
+        const ts = (chartData[i] as any).ts as number | undefined;
+        if (typeof ts !== 'number') continue;
+        const delta = Math.abs(ts - targetTs);
+        if (delta < bestDelta) {
+          bestDelta = delta;
+          bestIdx = i;
+        }
+      }
+      centerIndex = bestIdx;
+    }
+    const brushStartIndex = Math.max(0, centerIndex - windowMonths);
+    const brushEndIndex = Math.min(total > 0 ? total - 1 : 0, centerIndex + windowMonths);
+    return { todayLabel, brushStartIndex, brushEndIndex };
+  }, [chartData, quickMonths, processed.granularity]);
+
+  // ---------------------------
+  // Integração com API real
+  // ---------------------------
+  // Estas APIs (/api/forecasts e /api/forecasts/cenarios) são destinadas à página de Dashboard.
+  // Para a página de Forecast usaremos outras APIs (a definir). Mantemos desabilitado por padrão.
+  const USE_DASHBOARD_APIS_FOR_FORECAST = false;
+  const httpClient = useHttpClient();
+  const { selectedSiteId } = useSitesSelector();
+  const { startLoading, stopLoading } = useLoading();
+
+  // Helper: interpreta valores booleanos que podem vir como string/number
+  const parseBool = (value: unknown): boolean => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'string') return value.toLowerCase() === 'true';
+    if (typeof value === 'number') return value !== 0;
+    return false;
+  };
+
+  // Carrega cenários do site
+  useEffect(() => {
+    let ignore = false;
+    const loadScenarios = async () => {
+      if (!selectedSiteId) return;
+      try {
+        // Alinha com o endpoint já utilizado no Dashboard
+        const endpoint = buildMyIndApiUrl('/api/forecasts-desaggregated/cenarios');
+
+        const params: Record<string, string | number> = { siteId: selectedSiteId };
+        const hasCustom = Boolean(customRange.start && customRange.end);
+        const months = quickMonths ?? null;
+        if (hasCustom) {
+          params.dataIni = customRange.start;
+          params.dataFim = customRange.end;
+        } else if (Number.isFinite(months) && (months as number) > 0) {
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth(), 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0);
+          params.dataIni = formatDateInput(start);
+          params.dataFim = formatDateInput(end);
+        } else {
+          // Padrão: solicitar do início do mês atual até 12 meses à frente
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth(), 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + 12 + 1, 0);
+          params.dataIni = formatDateInput(start);
+          params.dataFim = formatDateInput(end);
+        }
+
+        const resp = await httpClient.get<any>(endpoint, { params });
+        if (ignore) return;
+        const list = Array.isArray(resp.data?.data)
+          ? resp.data.data
+          : Array.isArray(resp.data?.data?.items)
+            ? resp.data.data.items
+            : [];
+        setScenarios(list);
+        if (!selectedScenario && list.length > 0) {
+          setSelectedScenario(list[0]);
+          setTempSelectedScenario(list[0]);
+        }
+      } catch {
+        // mantém vazio em caso de erro
+      }
+    };
+    loadScenarios();
+    return () => {
+      ignore = true;
+    };
+  }, [httpClient, selectedScenario, selectedSiteId, customRange, quickMonths]);
+
+  // Carrega forecasts do site (agregados por cenário/modelo)
+  useEffect(() => {
+    if (!USE_DASHBOARD_APIS_FOR_FORECAST) return;
+    let ignore = false;
+    const loadForecasts = async () => {
+      if (!selectedSiteId) return;
+      try {
+        const now = new Date();
+        const year = now.getFullYear();
+        const dataIni = `${year}-01-01`;
+        const dataFim = `${year}-12-31`;
+
+        const resp = await httpClient.get<{
+          data: { page: number; pageSize: number; total: number; items: any[] };
+        }>(
+          buildMyIndApiUrl('/api/forecasts'),
+          { params: { siteId: selectedSiteId, page: 1, pageSize: 1000, dataIni, dataFim } },
+        );
+        if (ignore) return;
+        const items = Array.isArray(resp.data?.data?.items) ? resp.data.data.items : [];
+
+        const chartItems = items.map((it: any) => ({
+          cenario: it.cenario ?? '',
+          data: it.data ?? it.Data ?? '',
+          faturamento: it.faturamento ?? it.Faturamento ?? null,
+          previsao: Number(it.previsao ?? it.Previsao ?? 0),
+          modelo: String(it.modelo ?? it.Modelo ?? ''),
+          bestmodel: parseBool(it.bestmodel ?? it.BestModel ?? it.bestModel),
+          erro_absoluto: (it.erro_absoluto ?? it.erroAbsoluto ?? it.ErroAbsoluto ?? null) as number | null,
+        })) as ForecastApiItem[];
+        setApiChartData(chartItems);
+
+        const tableItems = items.map((it: any, idx: number) => ({
+          IdForecastDesag: String(it.idForecast ?? it.IdForecast ?? idx),
+          cenario: it.cenario ?? '',
+          data: it.data ?? it.Data ?? '',
+          familia: 'Geral',
+          tipo_produto: 'SKU',
+          sku: String(it.chave ?? it.Chave ?? 'SKU'),
+          granularidade: String(it.granularidade ?? it.Granularidade ?? 'M'),
+          modelo: String(it.modelo ?? it.Modelo ?? ''),
+          previsao: Number(it.previsao ?? it.Previsao ?? 0),
+          faturamento: it.faturamento ?? it.Faturamento ?? null,
+          share_tipo_produto: null,
+          share_sku: null,
+        })) as DisaggregatedForecastItem[];
+        setTableData(tableItems);
+      } catch {
+        // mantém vazio em caso de erro
+      }
+    };
+    loadForecasts();
+    return () => {
+      ignore = true;
+    };
+  }, [httpClient, selectedSiteId]);
+
+  // Carrega forecasts desagregados (API fornecida) e popula cenários, gráfico e tabela
+  useEffect(() => {
+    let ignore = false;
+    const loadDesaggregated = async () => {
+      if (!selectedSiteId || !selectedScenario) return;
+
+      try {
+        startLoading();
+        // Em localhost, a API fornecida usa https://localhost:51685
+        // Em outros ambientes, usamos a base já configurada do MyInd API
+        const isLocal = window.location.origin.includes('localhost');
+        const endpoint = isLocal
+          ? 'https://localhost:51685/api/forecasts-desaggregated'
+          : buildMyIndApiUrl('/api/forecasts-desaggregated');
+
+        type DesaggregatedItemApi = {
+          idForecastDesag?: number | string;
+          cenario?: string;
+          data?: string;
+          familia?: string;
+          tipoProduto?: string;
+          sku?: string;
+          granularidade?: string;
+          modelo?: string;
+          previsao?: number;
+          faturamento?: number | null;
+          erroAbsoluto?: number | null;
+          shareTipoProduto?: number | null;
+          shareSku?: number | null;
+        };
+
+        type DesaggregatedResponse = {
+          data?: {
+            page?: number;
+            pageSize?: number;
+            total?: number;
+            items?: DesaggregatedItemApi[];
+          };
+        };
+
+        const params: Record<string, string | number> = { siteId: selectedSiteId, cenario: selectedScenario };
+        const hasCustom = Boolean(customRange.start && customRange.end);
+        const months = quickMonths ?? null;
+        if (hasCustom) {
+          params.dataIni = customRange.start;
+          params.dataFim = customRange.end;
+        } else if (Number.isFinite(months) && (months as number) > 0) {
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth(), 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0);
+          params.dataIni = formatDateInput(start);
+          params.dataFim = formatDateInput(end);
+        } else {
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth(), 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + 12 + 1, 0);
+          params.dataIni = formatDateInput(start);
+          params.dataFim = formatDateInput(end);
+        }
+
+        const resp = await httpClient.get<DesaggregatedResponse>(endpoint, { params: { ...params, page: 1, pageSize: 1000 } });
+        if (ignore) return;
+
+        const items = Array.isArray(resp.data?.data?.items) ? resp.data!.data!.items! : [];
+
+        // Mantém o cenário escolhido pelo usuário; não realinha automaticamente
+
+        const chartItems = items.map((it) => ({
+          cenario: (it.cenario ?? selectedScenario) as string,
+          data: it.data ?? '',
+          faturamento: it.faturamento ?? null,
+          previsao: Number(it.previsao ?? 0),
+          modelo: String(it.modelo ?? ''),
+          bestmodel: true,
+          erro_absoluto: (it.erroAbsoluto ?? null) as number | null,
+        })) as ForecastApiItem[];
+        const chartItemsFiltered = chartItems.filter((it) => it.cenario === selectedScenario);
+        setApiChartData(chartItemsFiltered.length > 0 ? chartItemsFiltered : chartItems);
+
+        const tableItems = items.map((it) => ({
+          IdForecastDesag: String(it.idForecastDesag ?? ''),
+          cenario: (it.cenario ?? selectedScenario) as string,
+          data: it.data ?? '',
+          familia: String(it.familia ?? ''),
+          tipo_produto: String(it.tipoProduto ?? ''),
+          sku: String(it.sku ?? ''),
+          granularidade: String(it.granularidade ?? 'M'),
+          modelo: String(it.modelo ?? ''),
+          previsao: Number(it.previsao ?? 0),
+          faturamento: (it.faturamento ?? null) as number | null,
+          share_tipo_produto: (it.shareTipoProduto ?? null) as number | null,
+          share_sku: (it.shareSku ?? null) as number | null,
+        })) as DisaggregatedForecastItem[];
+        const tableItemsFiltered = tableItems.filter((it) => it.cenario === selectedScenario);
+        setTableData(tableItemsFiltered.length > 0 ? tableItemsFiltered : tableItems);
+      } catch {
+        // Mantém vazio em caso de erro
+      } finally {
+        stopLoading();
+      }
+    };
+
+    loadDesaggregated();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedScenario, selectedSiteId, customRange, quickMonths]);
 
   const handleQuantityChange = useCallback(
     (path: string[], dateHeader: string, newValue: number) => {
@@ -889,6 +1215,7 @@ const Forecast: React.FC<ForecastProps> = () => {
                 sku: node.type ?? node.name,
                 granularidade: granularityMap[scenarioGranularity] ?? 'mensal',
                 previsao,
+                siteId: selectedSiteId ?? '',
               });
             }
           });
@@ -907,22 +1234,26 @@ const Forecast: React.FC<ForecastProps> = () => {
       return;
     }
 
-    const result = await saveForecast(payload);
-
-    if (result.error) {
-      showToast({
-        variant: 'error',
-        title: 'Erro ao salvar',
-        description: result.error,
-      });
-    } else {
+    setIsSavingConsensus(true);
+    try {
+      const endpoint = 'https://localhost:51685/api/forecast-consensus';
+      await httpClient.post(endpoint, payload);
       showToast({
         variant: 'success',
         title: 'Sucesso',
-        description: result.message,
+        description: 'Dados de previsão salvos com sucesso.',
       });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Falha ao salvar previsão.';
+      showToast({
+        variant: 'error',
+        title: 'Erro ao salvar',
+        description: message,
+      });
+    } finally {
+      setIsSavingConsensus(false);
     }
-  }, [editableTableData, processed.granularity, selectedScenario, showToast, tableData]);
+  }, [editableTableData, processed.granularity, selectedScenario, selectedSiteId, showToast, tableData, httpClient]);
 
   const handleForecastSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1036,8 +1367,12 @@ const Forecast: React.FC<ForecastProps> = () => {
               <span className="forecast__selector-label">Cenário</span>
               <select
                 className="forecast__select"
-                value={selectedScenario}
-                onChange={(event) => setSelectedScenario(event.target.value)}
+                value={tempSelectedScenario || selectedScenario}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setTempSelectedScenario(value);
+                  setSelectedScenario(value);
+                }}
                 disabled={scenarios.length === 0}
               >
                 {scenarios.map((scenario) => (
@@ -1062,45 +1397,67 @@ const Forecast: React.FC<ForecastProps> = () => {
           </div>
         </header>
 
-        <section className="forecast__metric-grid">
-          <article className="forecast__metric-card">
+        <div className="forecast__current-scenario" aria-live="polite">
+          <span className="forecast__selector-label">Cenário selecionado</span>
+          <strong>{selectedScenario || '-'}</strong>
+        </div>
+
+        <section className="dashboard-analysis__card dashboard-analysis__card--metrics">
+          <header className="dashboard-analysis__card-header">
+            <div>
+              <h3 className="dashboard-analysis__card-title">Métricas do Cenário</h3>
+              <p className="dashboard-analysis__card-subtitle">Resumo de desempenho do cenário selecionado.</p>
+            </div>
+          </header>
+          <div className="forecast__metric-grid">
+          <article
+            className="forecast__metric-card"
+            data-tooltip={'Fórmula: Acurácia = (1 - MAPE) × 100\nMAPE = média(|Real - Prev| / Real) × 100\nInterpretação: Quanto mais próximo de 100%, melhor a aderência do modelo.'}
+          >
             <header className="forecast__metric-header">
-              <span className="forecast__metric-title">Acurácia</span>
+              <span className="forecast__metric-title">Taxa de Acuracidade</span>
               <Target className="forecast__metric-icon" size={18} />
             </header>
-            <strong className="forecast__metric-value">{accuracy.toFixed(1)}%</strong>
-            <span className="forecast__metric-helper">vs. Mês Anterior</span>
+            <strong className="forecast__metric-value">{scenarioDashboardMetrics.accuracyPct.toFixed(1)}%</strong>
+            <span className="forecast__metric-helper">Percentual de acuracidade do cenário</span>
           </article>
 
-          <article className="forecast__metric-card">
+          <article
+            className="forecast__metric-card"
+            data-tooltip={'Fórmula: MAPE = média(|Real - Prev| / Real) × 100\nInterpretação: Quanto menor o MAPE, melhor a qualidade da previsão; 0% é perfeito.'}
+          >
             <header className="forecast__metric-header">
-              <span className="forecast__metric-title">Tendência</span>
+              <span className="forecast__metric-title">MAPE</span>
               <TrendingUp className="forecast__metric-icon" size={18} />
             </header>
-            <strong className="forecast__metric-value">
-              {trend >= 0 ? '+' : ''}
-              {trend.toFixed(1)}%
-            </strong>
-            <span className="forecast__metric-helper">Crescimento projetado</span>
+            <strong className="forecast__metric-value">{scenarioDashboardMetrics.mapePct.toFixed(1)}%</strong>
+            <span className="forecast__metric-helper">Erro percentual absoluto médio</span>
           </article>
 
-          <article className="forecast__metric-card">
+          <article
+            className="forecast__metric-card"
+            data-tooltip={'Fórmula: Crescimento = ((Valor_final - Valor_inicial) / Valor_inicial) × 100\nInterpretação: Valor positivo indica crescimento; negativo indica queda.'}
+          >
             <header className="forecast__metric-header">
-              <span className="forecast__metric-title">Bias</span>
+              <span className="forecast__metric-title">Taxa de Crescimento</span>
               <BarChart3 className="forecast__metric-icon" size={18} />
             </header>
-            <strong className="forecast__metric-value">{bias.toFixed(1)}%</strong>
-            <span className="forecast__metric-helper">Previsão vs. Realizado</span>
+            <strong className="forecast__metric-value">{scenarioDashboardMetrics.growthPct >= 0 ? '+' : ''}{scenarioDashboardMetrics.growthPct.toFixed(1)}%</strong>
+            <span className="forecast__metric-helper">Variação vs. início da série</span>
           </article>
 
-          <article className="forecast__metric-card">
+          <article
+            className="forecast__metric-card"
+            data-tooltip={'Fórmula: Índice de Sazonalidade = (Valor no período / Média da série) × 100\nInterpretação: 100% = nível médio; >100% acima; <100% abaixo.'}
+          >
             <header className="forecast__metric-header">
-              <span className="forecast__metric-title">Confiança</span>
+              <span className="forecast__metric-title">Índice de Sazonalidade</span>
               <CheckCircle className="forecast__metric-icon" size={18} />
             </header>
-            <strong className="forecast__metric-value">{confidence.toFixed(1)}%</strong>
-            <span className="forecast__metric-helper">Nível de confiança do modelo</span>
+            <strong className="forecast__metric-value">{scenarioDashboardMetrics.seasonalIndex.toFixed(2)}%</strong>
+            <span className="forecast__metric-helper">Índice relativo ao mês atual</span>
           </article>
+          </div>
         </section>
 
         <section className="forecast__card">
@@ -1116,10 +1473,10 @@ const Forecast: React.FC<ForecastProps> = () => {
           <div className="forecast__chart">
             {chartData.length > 0 ? (
               <ResponsiveContainer>
-                <LineChart data={chartData}>
+                <LineChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 72 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={12} />
-                  <YAxis tickLine={false} axisLine={false} tickMargin={12} width={80} />
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={18} />
+                  <YAxis tickLine={false} axisLine={false} tickMargin={18} width={80} />
                   <Tooltip
                     contentStyle={{ borderRadius: 12, border: '1px solid #e5e7eb' }}
                     formatter={(value: unknown, name: string | number) => [
@@ -1128,7 +1485,17 @@ const Forecast: React.FC<ForecastProps> = () => {
                     ]}
                     labelFormatter={(label) => `Período: ${label}`}
                   />
-                  <Legend verticalAlign="bottom" content={renderLegend} />
+                  <ReferenceLine x={todayLabel} stroke="#9CA3AF" strokeDasharray="4 4" ifOverflow="extendDomain" />
+                  <Brush
+                    dataKey="month"
+                    startIndex={brushStartIndex}
+                    endIndex={brushEndIndex}
+                    height={14}
+                    travellerWidth={6}
+                    stroke="rgba(151, 73, 0, 0.35)"
+                    fill="rgba(151, 73, 0, 0.06)"
+                  />
+                  <Legend verticalAlign="bottom" content={renderLegend} wrapperStyle={{ marginTop: 12 }} />
                   <Line
                     type="monotone"
                     dataKey="history"
@@ -1221,9 +1588,14 @@ const Forecast: React.FC<ForecastProps> = () => {
                 type="button"
                 className="forecast__button forecast__button--ghost"
                 onClick={handleSave}
+                disabled={isSavingConsensus}
               >
-                <Save size={18} />
-                <span>Salvar</span>
+                {isSavingConsensus ? (
+                  <Loader2 className="forecast__spinner" size={16} />
+                ) : (
+                  <Save size={18} />
+                )}
+                <span>{isSavingConsensus ? 'Salvando...' : 'Salvar'}</span>
               </button>
             </div>
           </header>
@@ -1289,8 +1661,8 @@ const Forecast: React.FC<ForecastProps> = () => {
                     <label htmlFor="filter-scenario">Cenário</label>
                     <select
                       id="filter-scenario"
-                      value={selectedScenario}
-                      onChange={(event) => setSelectedScenario(event.target.value)}
+                      value={tempSelectedScenario || selectedScenario}
+                      onChange={(event) => setTempSelectedScenario(event.target.value)}
                       className="forecast__select"
                       disabled={scenarios.length === 0}
                     >
@@ -1301,6 +1673,37 @@ const Forecast: React.FC<ForecastProps> = () => {
                       ))}
                     </select>
                   </div>
+                  <section>
+                    <h3 style={{ fontSize: 14, marginBottom: 8 }}>Data flexível</h3>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                      {[1, 3, 6, 12].map((m) => (
+                        <button
+                          key={`q-${m}`}
+                          type="button"
+                          className={`forecast__button forecast__button--ghost${tempQuickMonths === m ? ' forecast__button--active' : ''}`}
+                          onClick={() => applyQuickMonths(m)}
+                        >
+                          {m} {m === 1 ? 'mês' : 'meses'}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                      <label className="forecast__field">
+                        <span style={{ display: 'block', fontSize: 12, color: '#6b7280', marginBottom: 4 }}>De</span>
+                        <div className="forecast__date-input" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <input type="date" value={tempCustomRange.start} onChange={(e) => setTempCustomRange((prev) => ({ ...prev, start: e.target.value }))} />
+                          <Calendar size={16} />
+                        </div>
+                      </label>
+                      <label className="forecast__field">
+                        <span style={{ display: 'block', fontSize: 12, color: '#6b7280', marginBottom: 4 }}>Até</span>
+                        <div className="forecast__date-input" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <input type="date" value={tempCustomRange.end} onChange={(e) => setTempCustomRange((prev) => ({ ...prev, end: e.target.value }))} />
+                          <Calendar size={16} />
+                        </div>
+                      </label>
+                    </div>
+                  </section>
                 </div>
                 <footer className="forecast__filter-footer">
                   <button
@@ -1313,7 +1716,7 @@ const Forecast: React.FC<ForecastProps> = () => {
                   <button
                     type="button"
                     className="forecast__button forecast__button--primary"
-                    onClick={() => setIsFilterOpen(false)}
+                    onClick={applyFilters}
                   >
                     Aplicar
                   </button>
@@ -1441,6 +1844,3 @@ const Forecast: React.FC<ForecastProps> = () => {
 Forecast.displayName = 'Forecast';
 
 export default Forecast;
-
-
-

@@ -1,4 +1,4 @@
-.forecast {
+﻿.forecast {
   min-height: 100%;
   background: var(--color-white);
   color: var(--color-neutral-300);
@@ -23,6 +23,12 @@
     display: none;
   }
 
+  &__current-scenario {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   &__actions {
     display: flex;
     flex-wrap: wrap;
@@ -31,7 +37,7 @@
     gap: 16px;
   }
 
-  /* Oculta o botão de executar previsão no cabeçalho,
+  /* Oculta o botÃ£o de executar previsÃ£o no cabeÃ§alho,
      pois ele foi movido para ao lado do "Salvar" */
   &__actions > .forecast__button.forecast__button--primary {
     display: none;
@@ -65,6 +71,12 @@
     font-weight: 600;
     color: var(--color-neutral-300);
     cursor: pointer;
+    
+    &:focus-visible {
+      outline: none;
+      background: rgba(151, 73, 0, 0.10);
+      border-radius: 8px;
+    }
   }
 
   &__button {
@@ -79,6 +91,13 @@
     font-weight: 600;
     cursor: pointer;
     transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease;
+
+    &--active {
+      /* Estado selecionado: cor mais escura para melhor destaque */
+      border-color: var(--color-primary-400);
+      background: rgba(255, 141, 46, 0.24);
+      color: var(--color-primary-700);
+    }
 
     &--primary {
       color: var(--color-white);
@@ -99,6 +118,11 @@
         cursor: not-allowed;
         opacity: 0.7;
       }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(151, 73, 0, 0.28), 0 18px 36px rgba(255, 141, 46, 0.35);
+      }
     }
 
     &--ghost {
@@ -114,6 +138,19 @@
       &:active {
         transform: translateY(0);
       }
+
+      &.forecast__button--active {
+        background: rgba(255, 141, 46, 0.28);
+        border-color: var(--color-primary-400);
+        color: var(--color-primary-700);
+      }
+
+      &:focus-visible {
+        outline: none;
+        background: rgba(151, 73, 0, 0.16);
+        border-color: var(--color-primary-400);
+        box-shadow: 0 0 0 3px rgba(151, 73, 0, 0.20);
+      }
     }
 
     &--icon {
@@ -127,6 +164,13 @@
       &:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+      }
+
+      &:focus-visible {
+        outline: none;
+        border-color: var(--color-primary-400);
+        background: rgba(151, 73, 0, 0.10);
+        box-shadow: 0 0 0 3px rgba(151, 73, 0, 0.18);
       }
     }
   }
@@ -146,6 +190,52 @@
     border: 1px solid var(--color-grey-700);
     background: var(--color-white);
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.08);
+    position: relative;
+  }
+
+  /* Styled tooltip on hover using data-tooltip attribute */
+  &__metric-card[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    max-width: 280px;
+    background: var(--color-white);
+    color: var(--color-neutral-600);
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-line;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+    z-index: 10;
+  }
+
+  &__metric-card[data-tooltip]::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    bottom: 100%;
+    transform: translateY(4px);
+    border-width: 6px;
+    border-style: solid;
+    border-color: var(--color-white) transparent transparent transparent;
+    filter: drop-shadow(0 1px 0 #e5e7eb);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms ease;
+    z-index: 10;
+  }
+
+  &__metric-card[data-tooltip]:hover::after,
+  &__metric-card[data-tooltip]:hover::before {
+    opacity: 1;
+    visibility: visible;
   }
 
   &__metric-header {
@@ -211,6 +301,37 @@
 
   &__chart {
     height: 320px;
+
+    .recharts-brush {
+      transform: translateY(30px) !important;
+      transform-box: fill-box;
+      transform-origin: center;
+      .recharts-brush-background {
+        fill: rgba(151, 73, 0, 0.04);
+      }
+
+      .recharts-brush-slide {
+        fill: rgba(151, 73, 0, 0.12);
+        stroke: rgba(151, 73, 0, 0.28);
+      }
+
+      .recharts-brush-traveller path {
+        fill: var(--color-primary-400);
+        stroke: var(--color-primary-400);
+      }
+
+      .recharts-brush-texts {
+        fill: var(--color-neutral-600);
+        font-size: 10px;
+      }
+    }
+
+    /* ForÃ§a a legenda do Recharts a ficar encostada no fundo do chart area */
+    .recharts-legend-wrapper {
+      bottom: 0 !important;
+    }
+
+    
   }
 
   &__empty-state {
@@ -230,8 +351,8 @@
     flex-wrap: wrap;
     gap: 12px;
     list-style: none;
-    padding: 0;
-    margin: 0;
+    padding: 0px;
+    margin: 0em;
   }
 
   &__legend-item {
@@ -251,6 +372,12 @@
       opacity: 0.5;
       border-color: rgba(151, 73, 0, 0.2);
       background: rgba(151, 73, 0, 0.08);
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--color-primary-400);
+      background: rgba(151, 73, 0, 0.16);
     }
   }
 
@@ -377,6 +504,13 @@
       background: rgba(151, 73, 0, 0.06);
     }
 
+    &:focus-visible {
+      outline: none;
+      border-color: var(--color-primary-400);
+      background: rgba(151, 73, 0, 0.10);
+      box-shadow: 0 0 0 3px rgba(151, 73, 0, 0.18);
+    }
+
     &--open svg {
       transform: rotate(-180deg);
     }
@@ -398,7 +532,8 @@
 
     &:focus {
       border-color: var(--color-primary-400);
-      box-shadow: 0 0 0 3px rgba(151, 73, 0, 0.2);
+      background: rgba(151, 73, 0, 0.10);
+      box-shadow: 0 0 0 3px rgba(151, 73, 0, 0.20);
     }
   }
 
@@ -408,8 +543,8 @@
     gap: 16px;
   }
 
-  /* Ordena os elementos de ação para manter paginação à esquerda
-     e os botões "Nova previsão" e "Salvar" lado a lado à direita */
+  /* Ordena os elementos de aÃ§Ã£o para manter paginaÃ§Ã£o Ã  esquerda
+     e os botÃµes "Nova previsÃ£o" e "Salvar" lado a lado Ã  direita */
   &__table-actions > .forecast__pagination {
     order: 0;
   }
@@ -419,7 +554,7 @@
   &__table-actions > .forecast__button--ghost {
     order: 3;
   }
-  /* Botão de filtro deve aparecer à esquerda do "Nova previsão" */
+  /* BotÃ£o de filtro deve aparecer Ã  esquerda do "Nova previsÃ£o" */
   &__table-actions > .forecast__button--ghost.forecast__button--filter {
     order: 1;
   }
@@ -564,6 +699,7 @@
 
       &:focus {
         border-color: var(--color-primary-400);
+        background: rgba(151, 73, 0, 0.08);
         box-shadow: 0 0 0 3px rgba(151, 73, 0, 0.18);
       }
     }

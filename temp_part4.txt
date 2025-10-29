@@ -1,0 +1,250 @@
+    return false;
+  };
+
+  // Carrega cenários do site
+  useEffect(() => {
+    let ignore = false;
+    const loadScenarios = async () => {
+      if (!selectedSiteId) return;
+      try {
+        const isLocal = window.location.origin.includes('localhost');
+        const endpoint = isLocal
+          ? 'https://localhost:51685/api/forecasts-desaggregated/cenarios'
+          : buildMyIndApiUrl('/api/forecasts-desaggregated/cenarios');
+
+        const params: Record<string, string | number> = { siteId: selectedSiteId };
+        const hasCustom = Boolean(customRange.start && customRange.end);
+        const months = quickMonths ?? null;
+        if (hasCustom) {
+          params.dataIni = customRange.start;
+          params.dataFim = customRange.end;
+        } else if (Number.isFinite(months) && (months as number) > 0) {
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + (months as number), 1);
+          params.dataIni = formatDateInput(start);
+          params.dataFim = formatDateInput(end);
+        }
+
+        const resp = await httpClient.get<any>(endpoint, { params });
+        if (ignore) return;
+        const list = Array.isArray(resp.data?.data)
+          ? resp.data.data
+          : Array.isArray(resp.data?.data?.items)
+            ? resp.data.data.items
+            : [];
+        setScenarios(list);
+        if (!selectedScenario && list.length > 0) {
+          setSelectedScenario(list[0]);
+          setTempSelectedScenario(list[0]);
+        }
+      } catch {
+        // mantém vazio em caso de erro
+      }
+    };
+    loadScenarios();
+    return () => {
+      ignore = true;
+    };
+  }, [httpClient, selectedScenario, selectedSiteId, customRange, quickMonths]);
+
+  // Carrega forecasts do site (agregados por cenário/modelo)
+  useEffect(() => {
+    if (!USE_DASHBOARD_APIS_FOR_FORECAST) return;
+    let ignore = false;
+    const loadForecasts = async () => {
+      if (!selectedSiteId) return;
+      try {
+        const now = new Date();
+        const year = now.getFullYear();
+        const dataIni = `${year}-01-01`;
+        const dataFim = `${year}-12-31`;
+
+        const resp = await httpClient.get<{
+          data: { page: number; pageSize: number; total: number; items: any[] };
+        }>(
+          buildMyIndApiUrl('/api/forecasts'),
+          { params: { siteId: selectedSiteId, page: 0, pageSize: 1000, dataIni, dataFim } },
+        );
+        if (ignore) return;
+        const items = Array.isArray(resp.data?.data?.items) ? resp.data.data.items : [];
+
+        const chartItems = items.map((it: any) => ({
+          cenario: it.cenario ?? '',
+          data: it.data ?? it.Data ?? '',
+          faturamento: it.faturamento ?? it.Faturamento ?? null,
+          previsao: Number(it.previsao ?? it.Previsao ?? 0),
+          modelo: String(it.modelo ?? it.Modelo ?? ''),
+          bestmodel: parseBool(it.bestmodel ?? it.BestModel ?? it.bestModel),
+          erro_absoluto: (it.erro_absoluto ?? it.erroAbsoluto ?? it.ErroAbsoluto ?? null) as number | null,
+        })) as ForecastApiItem[];
+        setApiChartData(chartItems);
+
+        const tableItems = items.map((it: any, idx: number) => ({
+          IdForecastDesag: String(it.idForecast ?? it.IdForecast ?? idx),
+          cenario: it.cenario ?? '',
+          data: it.data ?? it.Data ?? '',
+          familia: 'Geral',
+          tipo_produto: 'SKU',
+          sku: String(it.chave ?? it.Chave ?? 'SKU'),
+          granularidade: String(it.granularidade ?? it.Granularidade ?? 'M'),
+          modelo: String(it.modelo ?? it.Modelo ?? ''),
+          previsao: Number(it.previsao ?? it.Previsao ?? 0),
+          faturamento: it.faturamento ?? it.Faturamento ?? null,
+          share_tipo_produto: null,
+          share_sku: null,
+        })) as DisaggregatedForecastItem[];
+        setTableData(tableItems);
+      } catch {
+        // mantém vazio em caso de erro
+      }
+    };
+    loadForecasts();
+    return () => {
+      ignore = true;
+    };
+  }, [httpClient, selectedSiteId]);
+
+  // Carrega forecasts desagregados (API fornecida) e popula cenários, gráfico e tabela
+  useEffect(() => {
+    let ignore = false;
+    const loadDesaggregated = async () => {
+      if (!selectedSiteId || !selectedScenario) return;
+
+      try {
+        // Em localhost, a API fornecida usa https://localhost:51685
+        // Em outros ambientes, usamos a base já configurada do MyInd API
+        const isLocal = window.location.origin.includes('localhost');
+        const endpoint = isLocal
+          ? 'https://localhost:51685/api/forecasts-desaggregated'
+          : buildMyIndApiUrl('/api/forecasts-desaggregated');
+
+        type DesaggregatedItemApi = {
+          idForecastDesag?: number | string;
+          cenario?: string;
+          data?: string;
+          familia?: string;
+          tipoProduto?: string;
+          sku?: string;
+          granularidade?: string;
+          modelo?: string;
+          previsao?: number;
+          faturamento?: number | null;
+          erroAbsoluto?: number | null;
+          shareTipoProduto?: number | null;
+          shareSku?: number | null;
+        };
+
+        type DesaggregatedResponse = {
+          data?: {
+            page?: number;
+            pageSize?: number;
+            total?: number;
+            items?: DesaggregatedItemApi[];
+          };
+        };
+
+        const params: Record<string, string | number> = { siteId: selectedSiteId, cenario: selectedScenario };
+        const hasCustom = Boolean(customRange.start && customRange.end);
+        const months = quickMonths ?? null;
+        if (hasCustom) {
+          params.dataIni = customRange.start;
+          params.dataFim = customRange.end;
+        } else if (Number.isFinite(months) && (months as number) > 0) {
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + (months as number), 1);
+          params.dataIni = formatDateInput(start);
+          params.dataFim = formatDateInput(end);
+        }
+
+        const resp = await httpClient.get<DesaggregatedResponse>(endpoint, { params });
+        if (ignore) return;
+
+        const items = Array.isArray(resp.data?.data?.items) ? resp.data!.data!.items! : [];
+
+        const chartItems = items.map((it) => ({
+          cenario: it.cenario ?? '',
+          data: it.data ?? '',
+          faturamento: it.faturamento ?? null,
+          previsao: Number(it.previsao ?? 0),
+          modelo: String(it.modelo ?? ''),
+          bestmodel: true,
+          erro_absoluto: (it.erroAbsoluto ?? null) as number | null,
+        })) as ForecastApiItem[];
+        const chartItemsFiltered = chartItems.filter((it) => it.cenario === selectedScenario);
+        setApiChartData(chartItemsFiltered);
+
+        const tableItems = items.map((it) => ({
+          IdForecastDesag: String(it.idForecastDesag ?? ''),
+          cenario: it.cenario ?? '',
+          data: it.data ?? '',
+          familia: String(it.familia ?? ''),
+          tipo_produto: String(it.tipoProduto ?? ''),
+          sku: String(it.sku ?? ''),
+          granularidade: String(it.granularidade ?? 'M'),
+          modelo: String(it.modelo ?? ''),
+          previsao: Number(it.previsao ?? 0),
+          faturamento: (it.faturamento ?? null) as number | null,
+          share_tipo_produto: (it.shareTipoProduto ?? null) as number | null,
+          share_sku: (it.shareSku ?? null) as number | null,
+        })) as DisaggregatedForecastItem[];
+        const tableItemsFiltered = tableItems.filter((it) => it.cenario === selectedScenario);
+        setTableData(tableItemsFiltered);
+      } catch {
+        // Mantém vazio em caso de erro
+      }
+    };
+
+    loadDesaggregated();
+    return () => {
+      ignore = true;
+    };
+  }, [httpClient, selectedScenario, selectedSiteId, customRange, quickMonths]);
+
+  const handleQuantityChange = useCallback(
+    (path: string[], dateHeader: string, newValue: number) => {
+      setEditableTableData((currentData) => {
+        const newData = JSON.parse(JSON.stringify(currentData)) as DataRow[];
+
+        let currentLevel = newData;
+        const parentStack: { level: DataRow[]; index: number }[] = [];
+
+        path.forEach((segment, index) => {
+          const nodeIndex = currentLevel.findIndex((node) => node.name === segment);
+          if (nodeIndex === -1) {
+            return;
+          }
+
+          if (index < path.length - 1) {
+            parentStack.push({ level: currentLevel, index: nodeIndex });
+            currentLevel = currentLevel[nodeIndex].children ?? [];
+          } else {
+            const node = currentLevel[nodeIndex];
+            const oldValue = node.monthlyData[dateHeader] ?? 0;
+            const delta = newValue - oldValue;
+
+            node.monthlyData[dateHeader] = newValue;
+
+            const distribute = (target: DataRow, value: number) => {
+              if (!target.children) {
+                return;
+              }
+
+              const totalShare = target.children.reduce(
+                (sum, child) => sum + (child.share ?? 0),
+                0,
+              );
+
+              target.children.forEach((child) => {
+                const share = child.share ?? 0;
+                const childValue =
+                  totalShare > 0
+                    ? (value * share) / totalShare
+                    : value / (target.children?.length ?? 1);
+                child.monthlyData[dateHeader] = childValue;
+                distribute(child, childValue);
+              });
+            };
+
+            distribute(node, newValue);

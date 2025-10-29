@@ -1,0 +1,250 @@
+            )}
+            <div className="forecast__product-info">
+              <span className="forecast__product-name">{item.name}</span>
+              {item.type && <span className="forecast__product-kind">{item.type}</span>}
+            </div>
+          </div>
+        </td>
+        <td className="forecast__table-cell forecast__table-cell--share">{formatShare(item.share)}</td>
+        {dateHeaders.map((header) => (
+          <td key={header} className="forecast__table-cell forecast__table-cell--numeric">
+            {renderCellContent(header)}
+          </td>
+        ))}
+      </tr>
+      {isOpen &&
+        item.children?.map((child) => (
+          <CollapsibleRow
+            key={`${item.name}-${child.name}`}
+            item={child}
+            level={level + 1}
+            dateHeaders={dateHeaders}
+            path={currentPath}
+            onQuantityChange={onQuantityChange}
+          />
+        ))}
+    </>
+  );
+};
+
+const Forecast: React.FC<ForecastProps> = () => {
+  const { showToast } = useToastification();
+
+  const [scenarios, setScenarios] = useState<string[]>([]);
+  const [selectedScenario, setSelectedScenario] = useState<string>('');
+
+  const [granularity, setGranularity] = useState<'D' | 'W' | 'M'>('M');
+  const [horizon, setHorizon] = useState<string>('12');
+  const [aggregation, setAggregation] = useState<'FAMILIA' | 'TIPOPRODUTO' | 'SKU'>('FAMILIA');
+  const [isForecastDialogOpen, setIsForecastDialogOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [customRange, setCustomRange] = useState<{ start: string; end: string }>({ start: '', end: '' });
+  const [quickMonths, setQuickMonths] = useState<number | null>(null);
+  const [tempCustomRange, setTempCustomRange] = useState<{ start: string; end: string }>(customRange);
+  const [tempQuickMonths, setTempQuickMonths] = useState<number | null>(quickMonths);
+
+  const [currentPage, setCurrentPage] = useState(0);
+  const [tempSelectedScenario, setTempSelectedScenario] = useState<string>('');
+
+  const [apiChartData, setApiChartData] = useState<ForecastApiItem[]>([]);
+  const [tableData, setTableData] = useState<DisaggregatedForecastItem[]>([]);
+  const [editableTableData, setEditableTableData] = useState<DataRow[]>([]);
+
+  const [actionState, setActionState] = useState<ForecastActionState>(INITIAL_ACTION_STATE);
+  const [isGeneratingForecast, setIsGeneratingForecast] = useState(false);
+  const [hiddenLines, setHiddenLines] = useState<Record<string, boolean>>({});
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const fieldErrors =
+    actionState.error && typeof actionState.error === 'object' && !Array.isArray(actionState.error)
+      ? actionState.error
+      : null;
+
+  const toggleLineVisibility = useCallback((key: string) => {
+    setHiddenLines((previous) => ({
+      ...previous,
+      [key]: !previous[key],
+    }));
+  }, []);
+
+  useEffect(() => {
+    setHiddenLines({});
+  }, [selectedScenario]);
+
+  useEffect(() => {
+    if (isFilterOpen) {
+      setTempCustomRange(customRange);
+      setTempQuickMonths(quickMonths);
+      setTempSelectedScenario(selectedScenario);
+    }
+  }, [isFilterOpen, customRange, quickMonths, selectedScenario]);
+
+  const formatDateInput = useCallback((d: Date): string => format(d, 'yyyy-MM-dd'), []);
+  const applyQuickMonths = useCallback(
+    (months: number) => {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth() - months, 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + months, 1);
+      setTempCustomRange({ start: formatDateInput(start), end: formatDateInput(end) });
+      setTempQuickMonths(months);
+    },
+    [formatDateInput],
+  );
+
+ 
+  const applyFilters = useCallback(() => {
+    setCustomRange(tempCustomRange);
+    setQuickMonths(tempQuickMonths);
+    if (tempSelectedScenario) {
+      setSelectedScenario(tempSelectedScenario);
+    }
+    setIsFilterOpen(false);
+  }, [tempCustomRange, tempQuickMonths, tempSelectedScenario]);
+
+  useEffect(() => {
+    if (!selectedScenario && scenarios.length > 0) {
+      setSelectedScenario(scenarios[0]);
+    }
+  }, [scenarios, selectedScenario]);
+
+  const processed = useMemo(() => {
+    if (!selectedScenario) {
+      return { headers: [] as string[], rows: [] as DataRow[], granularity: 'M' as const };
+    }
+
+    const inRange = (() => {
+      const hasCustom = Boolean(customRange.start && customRange.end);
+      const months = quickMonths ?? null;
+      if (hasCustom) {
+        const startTs = new Date(customRange.start).getTime();
+        const endTs = new Date(customRange.end).getTime();
+        return (dateStr: string) => {
+          const ts = new Date(dateStr).getTime();
+          return ts >= startTs && ts <= endTs;
+        };
+      }
+      if (Number.isFinite(months) && (months as number) > 0) {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1).getTime();
+        const end = new Date(now.getFullYear(), now.getMonth() + (months as number), 1).getTime();
+        return (dateStr: string) => {
+          const ts = new Date(dateStr).getTime();
+          return ts >= start && ts <= end;
+        };
+      }
+      return () => true;
+    })();
+
+    const filtered = tableData.filter((item) => item.cenario === selectedScenario && inRange(item.data));
+    if (filtered.length === 0) {
+      return { headers: [] as string[], rows: [] as DataRow[], granularity: 'M' as const };
+    }
+
+    const scenarioGranularity = filtered[0].granularidade as 'D' | 'W' | 'M';
+    const now = new Date();
+    let threshold = new Date(now);
+    switch (scenarioGranularity) {
+      case 'D':
+        threshold = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        break;
+      case 'W':
+        threshold = startOfWeek(now, { weekStartsOn: 1 });
+        break;
+      case 'M':
+      default:
+        threshold = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+    }
+    const filteredFuture = filtered.filter((item) => new Date(item.data).getTime() >= threshold.getTime());
+    if (filteredFuture.length === 0) {
+      return { headers: [] as string[], rows: [] as DataRow[], granularity: scenarioGranularity };
+    }
+
+    let formatHeader: (date: Date) => string;
+    let sortHeaders: (a: string, b: string) => number;
+
+    switch (scenarioGranularity) {
+      case 'D':
+        formatHeader = (date) => format(date, 'dd/MM');
+        sortHeaders = (a, b) => {
+          const [dayA, monthA] = a.split('/');
+          const [dayB, monthB] = b.split('/');
+          return (
+            new Date(2000, Number(monthA) - 1, Number(dayA)).getTime() -
+            new Date(2000, Number(monthB) - 1, Number(dayB)).getTime()
+          );
+        };
+        break;
+      case 'W':
+        formatHeader = (date) => format(startOfWeek(date, { weekStartsOn: 1 }), 'dd/MM');
+        sortHeaders = (a, b) => {
+          const [dayA, monthA] = a.split('/');
+          const [dayB, monthB] = b.split('/');
+          return (
+            new Date(2000, Number(monthA) - 1, Number(dayA)).getTime() -
+            new Date(2000, Number(monthB) - 1, Number(dayB)).getTime()
+          );
+        };
+        break;
+      case 'M':
+      default:
+        formatHeader = (date) => format(date, 'MM/yy');
+        sortHeaders = (a, b) => {
+          const [mA, yA] = a.split('/');
+          const [mB, yB] = b.split('/');
+          return (
+            new Date(Number(`20${yA}`), Number(mA) - 1).getTime() -
+            new Date(Number(`20${yB}`), Number(mB) - 1).getTime()
+          );
+        };
+        break;
+    }
+
+    const headersSet = new Set<string>();
+    filteredFuture.forEach((item) => {
+      headersSet.add(formatHeader(parseISO(item.data)));
+    });
+    const headers = Array.from(headersSet).sort(sortHeaders);
+
+    const families = new Map<
+      string,
+      Map<string, Map<string, DisaggregatedForecastItem[]>>
+    >();
+
+    filteredFuture.forEach((item) => {
+      if (!families.has(item.familia)) {
+        families.set(item.familia, new Map());
+      }
+      const familyMap = families.get(item.familia)!;
+
+      if (!familyMap.has(item.tipo_produto)) {
+        familyMap.set(item.tipo_produto, new Map());
+      }
+      const typeMap = familyMap.get(item.tipo_produto)!;
+
+      if (!typeMap.has(item.sku)) {
+        typeMap.set(item.sku, []);
+      }
+      typeMap.get(item.sku)!.push(item);
+    });
+
+    const getMonthlyData = (items: DisaggregatedForecastItem[]) => {
+      const data: Record<string, number | null> = {};
+      headers.forEach((header) => {
+        const entry = items.find(
+          (item) => formatHeader(parseISO(item.data)) === header,
+        );
+        data[header] = entry?.previsao ?? null;
+      });
+      return data;
+    };
+
+    const rows: DataRow[] = [];
+
+    families.forEach((familyMap, familyName) => {
+      const familyChildren: DataRow[] = [];
+      const familyMonthlyData: Record<string, number | null> = {};
+
+      familyMap.forEach((typeMap, typeName) => {
+        const typeChildren: DataRow[] = [];

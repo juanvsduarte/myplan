@@ -15,6 +15,7 @@ import { useToastification } from '@/components/Toastification';
 // import { Tooltip } from '@/components/Tooltip';
 import { useTranslation } from '@/hooks';
 import { useHttpClient } from '@/hooks/HttpClient/useHttpClient';
+import { buildMyIndApiUrl } from '@/components/Navbar/useEnvironmentLinks';
 import type { HttpErrorInspect } from '@/http';
 
 const HomePage = () => {
@@ -37,7 +38,7 @@ const HomePage = () => {
 
   const test = async () => {
     try {
-      const testResult = await httpClient.get('/api/user/permissions');
+      const testResult = await httpClient.get(buildMyIndApiUrl('/api/user/permissions'));
       console.log(testResult);
     } catch (error: unknown) {
       const responseError = error as HttpErrorInspect;

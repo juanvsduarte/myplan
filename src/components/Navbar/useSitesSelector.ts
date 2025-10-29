@@ -20,12 +20,14 @@ const safeParseJSON = <T,>(payload: string | null): T | null => {
 };
 
 export const getSiteIdentifier = (site: Site): string => {
-  if (site.guid) {
-    return site.guid;
-  }
-
+  // Preferir SEMPRE o ID numérico do site para integrações
   if (site.id !== undefined && site.id !== null) {
     return String(site.id);
+  }
+
+  // Fallbacks: guid, name, displayName
+  if (site.guid) {
+    return site.guid;
   }
 
   if (site.name) {

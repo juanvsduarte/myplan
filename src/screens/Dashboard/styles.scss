@@ -116,6 +116,22 @@
         transform: translateY(0);
       }
     }
+
+    &--primary {
+      background: var(--color-primary-400);
+      color: var(--color-white);
+      border-color: var(--color-primary-400);
+
+      &:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+      }
+
+      &:active {
+        transform: translateY(0);
+        filter: none;
+      }
+    }
   }
 
   &__scenario {
@@ -166,6 +182,52 @@
     border: 1px solid var(--color-grey-700);
     background: var(--color-white);
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.06);
+    position: relative;
+  }
+
+  /* Styled tooltip on hover using data-tooltip content */
+  &__metric-card[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    max-width: 280px;
+    background: var(--color-white);
+    color: var(--color-neutral-600);
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-line;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+    z-index: 10;
+  }
+
+  &__metric-card[data-tooltip]::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    bottom: 100%;
+    transform: translateY(4px);
+    border-width: 6px;
+    border-style: solid;
+    border-color: var(--color-white) transparent transparent transparent;
+    filter: drop-shadow(0 1px 0 #e5e7eb);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms ease;
+    z-index: 10;
+  }
+
+  &__metric-card[data-tooltip]:hover::after,
+  &__metric-card[data-tooltip]:hover::before {
+    opacity: 1;
+    visibility: visible;
   }
 
   &__metric-header {
@@ -362,6 +424,146 @@
     overflow-y: auto;
   }
 
+  /* Flexible date range UI */
+  &__date-range {
+    //display: grid !important; /* override inline style on legacy markup */
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  /* support current markup (label > span + input) */
+  &__date-range label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  &__date-range label span {
+    font-size: 12px;
+    color: var(--color-neutral-600);
+  }
+
+  &__date-range input[type='month'] {
+    width: 100%;
+    border: 1px solid var(--color-grey-700);
+    background: var(--color-white);
+    border-radius: 12px;
+    padding: 8px 12px;
+    min-height: 42px;
+    color: var(--color-neutral-300);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  &__date-range input[type='month']:focus {
+    border-color: var(--color-primary-400);
+    box-shadow: 0 0 0 3px rgba(255, 141, 46, 0.18);
+  }
+
+  &__date-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__date-label {
+    font-size: 12px;
+    color: var(--color-neutral-600);
+  }
+
+  &__date-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--color-grey-700);
+    background: var(--color-white);
+    border-radius: 12px;
+    padding: 8px 12px;
+    min-height: 42px;
+
+    svg {
+      color: var(--color-neutral-500);
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+    }
+
+    input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--color-neutral-300);
+      font-size: 14px;
+      padding: 4px 0;
+    }
+
+    &:focus-within {
+      border-color: var(--color-primary-400);
+      box-shadow: 0 0 0 3px rgba(255, 141, 46, 0.18);
+    }
+  }
+
+  &__date-apply {
+    height: 42px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* Quick filter chips */
+  &__quick-filters {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  &__quick-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--color-grey-700);
+    background: var(--color-white);
+    color: var(--color-neutral-500);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+
+    &:hover {
+      transform: translateY(-1px);
+      background: rgba(31, 41, 55, 0.06);
+    }
+
+    &--active {
+      background: var(--color-primary-400);
+      border-color: var(--color-primary-400);
+      color: var(--color-white);
+      box-shadow: 0 10px 20px rgba(255, 141, 46, 0.25);
+    }
+  }
+
+  /* Simple select style */
+  &__select {
+    width: 100%;
+    border: 1px solid var(--color-grey-700);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: var(--color-white);
+    color: var(--color-neutral-300);
+    font-size: 14px;
+
+    &:focus {
+      outline: none;
+      border-color: var(--color-primary-400);
+      box-shadow: 0 0 0 3px rgba(255, 141, 46, 0.18);
+    }
+  }
+
   &__filter-section {
     display: flex;
     flex-direction: column;
@@ -432,6 +634,7 @@
     margin-top: auto;
     display: flex;
     justify-content: flex-end;
+    gap: 10px;
   }
 
   @media (max-width: 1024px) {
@@ -482,6 +685,14 @@
       width: 100%;
       border-radius: 28px 28px 0 0;
       padding: 24px;
+    }
+
+    &__date-range {
+      grid-template-columns: 1fr;
+    }
+
+    &__date-apply {
+      width: 100%;
     }
   }
 }

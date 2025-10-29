@@ -19,6 +19,7 @@ export type SaveForecastEntry = {
   sku: string;
   granularidade: string;
   previsao: number;
+  siteId: string;
 };
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
