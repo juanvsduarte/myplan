@@ -331,7 +331,10 @@
       bottom: 0 !important;
     }
 
-    
+    .recharts-layer.recharts-cartesian-axis.recharts-yAxis.yAxis {
+      font-size: 12px;
+    }
+
   }
 
   &__empty-state {

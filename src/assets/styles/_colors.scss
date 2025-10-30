@@ -14,6 +14,7 @@
   --color-neutral-600: #998f8a;
   --color-neutral-800: #cfc4be;
   --color-neutral-900: #ece0db;
+  --color-neutral-950: #f7f1ed;
 
   // bluish-grey
   --color-bluish-grey-990: #eceff1;
@@ -43,4 +44,32 @@
   --text-disable-neutro-500: #7e7570;
   --events-hover: #9f5714;
   --events-pressing: #a45f1f;
+}
+
+/* Dark theme overrides */
+:root[data-theme='dark'] {
+  --color-white: #4c4541;
+  --color-black: #000;
+
+  --color-primary-100: #0f1115;
+  --color-primary-400: #ff8d2e;
+  --color-primary-700: #ffb46b;
+  --color-primary-900: #442a14;
+  --color-primary-950: #2a1a0d;
+
+  --color-neutral-300: #e5e7eb; /* text primary */
+  --color-neutral-600: #9ca3af; /* text secondary */
+  --color-neutral-800: #374151; /* hovers */
+  --color-neutral-900: #111827; /* surfaces */
+  --color-neutral-950: #0b0f14; /* sidebar bg */
+
+  --color-bluish-grey-990: #0b0f14;
+
+  --color-grey-700: #2a2f36; /* borders */
+  --color-grey-800: #1f2937;
+
+  --color-background: #0b0f14;
+  --text-disable-neutro-500: #6b7280;
+  --events-hover: #a8601d;
+  --events-pressing: #8a5119;
 }

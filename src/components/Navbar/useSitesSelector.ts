@@ -6,6 +6,7 @@ const SITES_STORAGE_KEY = 'sites';
 const CURRENT_SITE_STORAGE_KEY = 'currentSite';
 const CURRENT_SITE_ID_STORAGE_KEY = 'currentSiteId';
 const SITE_ID_STORAGE_KEY = 'siteId';
+const SITE_CHANGED_EVENT = 'myind:site-changed';
 
 const safeParseJSON = <T,>(payload: string | null): T | null => {
   if (!payload) {
@@ -95,8 +96,21 @@ export const useSitesSelector = () => {
     };
 
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, [hydrateFromStorage]);
+    // Ouvir alterações do site via evento customizado (mesma aba)
+    const handleSiteChanged = (ev: Event) => {
+      const e = ev as CustomEvent<{ siteId: string }>;
+      const newId = e.detail?.siteId ?? '';
+      if (newId !== selectedSiteId) {
+        setSelectedSiteId(newId);
+      }
+    };
+    window.addEventListener(SITE_CHANGED_EVENT, handleSiteChanged as EventListener);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(SITE_CHANGED_EVENT, handleSiteChanged as EventListener);
+    };
+  }, [hydrateFromStorage, selectedSiteId]);
 
   const handleSelectSite = React.useCallback(
     (siteIdentifier: string) => {
@@ -118,6 +132,15 @@ export const useSitesSelector = () => {
       } else {
         localStorage.removeItem(CURRENT_SITE_STORAGE_KEY);
       }
+
+      // Notificar outras instâncias do hook na mesma aba
+      try {
+        window.dispatchEvent(
+          new CustomEvent<{ siteId: string }>(SITE_CHANGED_EVENT, {
+            detail: { siteId: siteIdentifier },
+          }),
+        );
+      } catch {}
     },
     [sites],
   );

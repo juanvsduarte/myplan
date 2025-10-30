@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+Ôªøimport React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Filter, Target, TrendingUp, BarChart3, CheckCircle, Calendar } from 'lucide-react';
 import {
@@ -57,9 +57,9 @@ type PeriodOption = {
 const SCENARIO_COLORS = ['#2563eb', '#16a34a', '#f97316', '#8b5cf6', '#ef4444', '#059669', '#a855f7', '#f59e0b'];
 
 const PERIOD_OPTIONS: PeriodOption[] = [
-  { id: '3m', label: '⁄ltimos 3 meses', months: 3, description: 'Enfoque nos movimentos mais recentes.' },
-  { id: '6m', label: '⁄ltimos 6 meses', months: 6, description: 'Vis„o consolidada do semestre.' },
-  { id: '12m', label: '⁄ltimos 12 meses', months: 12, description: 'Vis„o anual.' },
+  { id: '3m', label: '√öltimos 3 meses', months: 3, description: 'Enfoque nos movimentos mais recentes.' },
+  { id: '6m', label: '√öltimos 6 meses', months: 6, description: 'Vis√£o consolidada do semestre.' },
+  { id: '12m', label: '√öltimos 12 meses', months: 12, description: 'Vis√£o anual.' },
 ];
 
 const QUICK_MONTH_OPTIONS: number[] = [1, 3, 6, 12];
@@ -77,13 +77,13 @@ const Dashboard: React.FC<DashboardProps> = () => {
   const [selectedArea, setSelectedArea] = useState<string>('Todos');
   const [selectedResource, setSelectedResource] = useState<string>('Todos');
 
-  // Estados tempor·rios para os filtros
+  // Estados tempor√°rios para os filtros
   const [tempCustomRange, setTempCustomRange] = useState<{ start: string; end: string }>(customRange);
   const [tempQuickDays, setTempQuickDays] = useState<number | null>(quickDays);
   const [tempSelectedArea, setTempSelectedArea] = useState<string>(selectedArea);
   const [tempSelectedResource, setTempSelectedResource] = useState<string>(selectedResource);
 
-  // Atualiza estados tempor·rios quando o drawer È aberto
+  // Atualiza estados tempor√°rios quando o drawer √© aberto
   useEffect(() => {
     if (isFilterOpen) {
       setTempCustomRange(customRange);
@@ -96,8 +96,8 @@ const Dashboard: React.FC<DashboardProps> = () => {
   const averageScenario = useMemo<ScenarioSummary>(() => {
     const empty: ScenarioSummary = {
       id: 'average',
-      name: 'MÈdia dos Cen·rios',
-      description: 'MÈdia dos cen·rios ativos selecionados.',
+      name: 'M√©dia dos Cen√°rios',
+      description: 'M√©dia dos cen√°rios ativos selecionados.',
       metrics: { accuracyPct: 0, mapePct: 0, growthPct: 0, seasonalIndex: 0 },
       chart: [],
       insights: [],
@@ -108,7 +108,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
     const activeScenariosList = scenarioSummaries.filter(s => activeScenarios.has(s.id));
     if (activeScenariosList.length === 0) return empty;
 
-    // Calcular mÈdia das mÈtricas
+    // Calcular m√©dia das m√©tricas
     const avgMetrics = {
       accuracyPct: activeScenariosList.reduce((sum, s) => sum + s.metrics.accuracyPct, 0) / activeScenariosList.length,
       mapePct: activeScenariosList.reduce((sum, s) => sum + s.metrics.mapePct, 0) / activeScenariosList.length,
@@ -116,7 +116,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
       seasonalIndex: activeScenariosList.reduce((sum, s) => sum + s.metrics.seasonalIndex, 0) / activeScenariosList.length,
     };
 
-    // Combinar pontos do gr·fico
+    // Combinar pontos do gr√°fico
     const allMonths = new Set<string>();
     activeScenariosList.forEach(s => s.chart.forEach(p => allMonths.add(p.month)));
 
@@ -132,15 +132,15 @@ const Dashboard: React.FC<DashboardProps> = () => {
     });
 
     const insights: ScenarioInsight[] = [
-      { title: 'Taxa de Acuracidade', detail: `${avgMetrics.accuracyPct.toFixed(1)}% (mÈdia dos cen·rios ativos).` },
-      { title: 'MAPE', detail: `${avgMetrics.mapePct.toFixed(1)}% de erro mÈdio absoluto.` },
-      { title: 'Crescimento de Vendas', detail: `${avgMetrics.growthPct >= 0 ? '+' : ''}${avgMetrics.growthPct.toFixed(1)}% vs. inÌcio da sÈrie.` },
+      { title: 'Taxa de Acuracidade', detail: `${avgMetrics.accuracyPct.toFixed(1)}% (m√©dia dos cen√°rios ativos).` },
+      { title: 'MAPE', detail: `${avgMetrics.mapePct.toFixed(1)}% de erro m√©dio absoluto.` },
+      { title: 'Crescimento de Vendas', detail: `${avgMetrics.growthPct >= 0 ? '+' : ''}${avgMetrics.growthPct.toFixed(1)}% vs. in√≠cio da s√©rie.` },
     ];
 
     return {
       id: 'average',
-      name: 'MÈdia dos Cen·rios',
-      description: 'MÈdia calculada a partir dos cen·rios ativos.',
+      name: 'M√©dia dos Cen√°rios',
+      description: 'M√©dia calculada a partir dos cen√°rios ativos.',
       metrics: avgMetrics,
       chart: avgChart,
       insights,
@@ -158,7 +158,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
     const allMonths = new Set<string>();
 
     // Vamos popular maps usando o intervalo calculado (startTs..endTs) mais adiante.
-    // Por enquanto apenas coletamos todos os meses disponÌveis dentro dos charts
+    // Por enquanto apenas coletamos todos os meses dispon√≠veis dentro dos charts
     scenarioSummaries.forEach((s) => {
       const m = new Map<string, number>();
       s.chart.forEach((p) => {
@@ -184,7 +184,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
 
     let sortedMonths = Array.from(allMonths).sort((a, b) => parseMonth(a) - parseMonth(b));
 
-    // Define o ponto central (mÍs atual)
+    // Define o ponto central (m√™s atual)
     const currentDate = new Date();
 
     if (useCustom) {
@@ -195,8 +195,8 @@ const Dashboard: React.FC<DashboardProps> = () => {
           return ts >= startTs && ts <= endTs;
         });
       } else if (Number.isFinite(months) && months > 0) {
-      // Agora interpretamos `months` como meses para tr·s E meses para frente
-      // Ex: months = 6 -> 6 meses histÛricos antes do mÍs atual e 6 meses de previs„o apÛs
+      // Agora interpretamos `months` como meses para tr√°s E meses para frente
+      // Ex: months = 6 -> 6 meses hist√≥ricos antes do m√™s atual e 6 meses de previs√£o ap√≥s
       const monthsBack = months;
       const monthsForward = months;
 
@@ -213,10 +213,10 @@ const Dashboard: React.FC<DashboardProps> = () => {
 
     // Build monthly history line from the selected scenario (or the first available)
     const historyMonthMap = new Map<string, number>();
-    // Usa o primeiro cen·rio ativo ou o primeiro cen·rio disponÌvel para o histÛrico
+    // Usa o primeiro cen√°rio ativo ou o primeiro cen√°rio dispon√≠vel para o hist√≥rico
     const baseScenario = scenarioSummaries.find((s) => activeScenarios.has(s.id)) ?? scenarioSummaries[0];
     if (baseScenario) {
-      // Popula histÛrico apenas para o intervalo de interesse atÈ o inÌcio do mÍs atual
+      // Popula hist√≥rico no intervalo configurado
       const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - months, 1);
       const startTs = startDate.getTime();
       const startOfCurrentMonthTs = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getTime();
@@ -230,29 +230,58 @@ const Dashboard: React.FC<DashboardProps> = () => {
       });
     }
 
-    // Define o ponto de corte como o inÌcio do mÍs atual
-    const startOfCurrentMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    // √öltimo m√™s com hist√≥rico dispon√≠vel
+    const historyLabels = Array.from(historyMonthMap.keys()).sort((a, b) => parseMonth(a) - parseMonth(b));
+    const lastHistoryLabel = historyLabels.length > 0 ? historyLabels[historyLabels.length - 1] : null;
+    const lastHistoryTs = lastHistoryLabel ? parseMonth(lastHistoryLabel) : null;
+    const lastHistoryVal = lastHistoryLabel ? historyMonthMap.get(lastHistoryLabel) ?? null : null;
+
+    // Primeiro m√™s com previs√£o (central) ap√≥s o √∫ltimo hist√≥rico
+    let firstForecastLabel: string | null = null;
+    for (const label of Array.from(new Set(sortedMonths))) {
+      const ts = parseMonth(label);
+      if (lastHistoryTs !== null && ts < lastHistoryTs) continue;
+      let hasScenario = false;
+      for (const s of scenarioSummaries) {
+        const v = scenarioMonthMap.get(s.id)?.get(label);
+        if (v !== null && v !== undefined) {
+          hasScenario = true;
+          break;
+        }
+      }
+      if (hasScenario) {
+        firstForecastLabel = label;
+        break;
+      }
+    }
+
+    // M√™s de conex√£o entre hist√≥rico e previs√£o (remove "espa√ßo" entre as s√©ries)
+    const connectTs = firstForecastLabel ? parseMonth(firstForecastLabel) : (lastHistoryTs ?? new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getTime());
 
     return sortedMonths.map((label) => {
       const row: Record<string, string | number | null> = { month: label };
       const labelTs = parseMonth(label);
       const histVal = historyMonthMap.get(label) ?? null;
       
-      // Dados atÈ o mÍs atual s„o histÛrico (inclusive)
-      const isHistoricalPoint = labelTs <= startOfCurrentMonth.getTime();
-      
-      // Define histÛrico para datas atÈ o mÍs atual
+      // At√© o √∫ltimo m√™s de hist√≥rico, usar valores de hist√≥rico
+      const isHistoricalPoint = lastHistoryTs !== null ? (labelTs <= lastHistoryTs) : false;
       row.history = isHistoricalPoint ? histVal : null;
 
-      // Cen·rios aparecem a partir do mÍs atual (inclusive)
+      // No primeiro m√™s de previs√£o, replicar o √∫ltimo valor de hist√≥rico para conectar as linhas
+      if (
+        !isHistoricalPoint &&
+        labelTs === connectTs &&
+        row.history == null &&
+        lastHistoryVal != null &&
+        lastHistoryVal !== 0
+      ) {
+        row.history = lastHistoryVal;
+      }
+
+      // Previs√µes a partir do m√™s de conex√£o (inclusive)
       scenarioSummaries.forEach((s) => {
         const scenarioValue = scenarioMonthMap.get(s.id)?.get(label) ?? null;
-        // No mÍs atual, mostra tanto histÛrico quanto cen·rios para haver conex„o
-        if (labelTs === startOfCurrentMonth.getTime()) {
-          row[s.id] = scenarioValue;
-        } else {
-          row[s.id] = !isHistoricalPoint ? scenarioValue : null;
-        }
+        row[s.id] = labelTs >= connectTs ? scenarioValue : null;
       });
       
       return row;
@@ -269,10 +298,10 @@ const Dashboard: React.FC<DashboardProps> = () => {
               type="button"
               className={`dashboard-analysis__legend-button${isHistoryVisible ? '' : ' dashboard-analysis__legend-button--inactive'}`}
               onClick={() => setIsHistoryVisible(!isHistoryVisible)}
-              aria-label="Alternar visualizaÁ„o do histÛrico"
+              aria-label="Alternar visualiza√ß√£o do hist√≥rico"
             >
               <span className="dashboard-analysis__legend-dot" style={{ backgroundColor: '#111827' }} />
-              <span>HistÛrico</span>
+              <span>Hist√≥rico</span>
             </button>
           </li>
           {scenarioSummaries.map((scn, index) => {
@@ -291,7 +320,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
                     }
                     setActiveScenarios(newActive);
                   }}
-                  aria-label={`${isActive ? 'Desativar' : 'Ativar'} cen·rio ${scn.name}`}
+                  aria-label={`${isActive ? 'Desativar' : 'Ativar'} cen√°rio ${scn.name}`}
                 >
                   <span className="dashboard-analysis__legend-dot" style={{ backgroundColor: SCENARIO_COLORS[index % SCENARIO_COLORS.length] }} />
                   <span>{scn.name}</span>
@@ -307,8 +336,8 @@ const Dashboard: React.FC<DashboardProps> = () => {
 
   const tooltipFormatter = useCallback(
     (value: unknown, name: string | number) => {
-      const formattedValue = Number(value ?? 0).toLocaleString('pt-BR');
-      if (name === 'history') return [formattedValue, 'HistÛrico'];
+      const formattedValue = value == null ? '' : Number(value).toLocaleString('pt-BR');
+      if (name === 'history') return [formattedValue, 'Hist√≥rico'];
       const scenario = scenarioSummaries.find((s) => s.id === name);
       return [formattedValue, scenario?.name ?? String(name)];
     },
@@ -322,7 +351,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
 
   const applyQuickMonths = useCallback((months: number) => {
     const now = new Date();
-    // Define intervalo simÈtrico: N meses para tr·s e N meses para frente (inclui mÍs atual)
+    // Define intervalo sim√©trico: N meses para tr√°s e N meses para frente (inclui m√™s atual)
     const start = new Date(now.getFullYear(), now.getMonth() - months, 1);
     const end = new Date(now.getFullYear(), now.getMonth() + months, 1);
     setTempCustomRange({ start: formatDateInput(start), end: formatDateInput(end) });
@@ -345,12 +374,12 @@ const Dashboard: React.FC<DashboardProps> = () => {
   }, [tempCustomRange, tempQuickDays, tempSelectedArea, tempSelectedResource]);
 
   
-  // Efeito para carregar dados e inicializar cen·rios ativos
-  // Efeito para carregar dados e inicializar cen·rios ativos
+  // Efeito para carregar dados e inicializar cen√°rios ativos
+  // Efeito para carregar dados e inicializar cen√°rios ativos
   useEffect(() => {
     let ignore = false;
     const load = async () => {
-      setActiveScenarios(new Set()); // Limpa cen·rios ativos ao recarregar
+      setActiveScenarios(new Set()); // Limpa cen√°rios ativos ao recarregar
       if (!selectedSiteId) return;
       try {
         const cenResp = await httpClient.get<{ data: string[] }>(
@@ -408,7 +437,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
           const mapePct = apeList.length > 0 ? apeList.reduce((s, v) => s + v, 0) / apeList.length : 0;
           const accuracyPct = Math.max(0, Math.min(100, 100 - mapePct));
 
-          // 3) Taxa de crescimento de vendas (history: primeiro vs ˙ltimo)
+          // 3) Taxa de crescimento de vendas (history: primeiro vs √∫ltimo)
           let growthPct = 0;
           if (points.length > 1) {
             const firstH = points[0].history;
@@ -416,7 +445,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
             if (firstH > 0) growthPct = ((lastH - firstH) / firstH) * 100;
           }
 
-          // 4) Õndice de sazonalidade (mÈdia do mÍs corrente / mÈdia geral)
+          // 4) √çndice de sazonalidade (m√©dia do m√™s corrente / m√©dia geral)
           let seasonalIndex = 0;
           if (points.length > 0) {
             const overall = points.filter((p) => p.history > 0).map((p) => p.history);
@@ -432,14 +461,14 @@ const Dashboard: React.FC<DashboardProps> = () => {
 
                     const insights: ScenarioInsight[] = [
             { title: 'Taxa de Acuracidade', detail: `${accuracyPct.toFixed(1)}% (base: vendas reais).` },
-            { title: 'MAPE', detail: `${mapePct.toFixed(1)}% de erro mÈdio absoluto.` },
-            { title: 'Crescimento de Vendas', detail: `${growthPct >= 0 ? '+' : ''}${growthPct.toFixed(1)}% vs. inÌcio da sÈrie.` },
+            { title: 'MAPE', detail: `${mapePct.toFixed(1)}% de erro m√©dio absoluto.` },
+            { title: 'Crescimento de Vendas', detail: `${growthPct >= 0 ? '+' : ''}${growthPct.toFixed(1)}% vs. in√≠cio da s√©rie.` },
           ];
 
           return {
             id: name.toLowerCase().replace(/\s+/g, '-'),
             name,
-            description: 'Cenario calculado a partir dos dados da API.',
+            description: 'Cen√°rio calculado a partir dos dados da API.',
             metrics: { accuracyPct, mapePct, growthPct, seasonalIndex },
             chart: points,
             insights,
@@ -447,7 +476,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
         });
 
         setScenarioSummaries(summaries);
-        // Inicializa todos os cen·rios como ativos
+        // Inicializa todos os cen√°rios como ativos
         const initialActiveScenarios = new Set(summaries.map(s => s.id));
         setActiveScenarios(initialActiveScenarios);
       } catch {
@@ -463,11 +492,10 @@ const Dashboard: React.FC<DashboardProps> = () => {
       <div className="dashboard-analysis__container">
         <header className="dashboard-analysis__header">
           <div className="dashboard-analysis__headline">
-            <h1 className="dashboard-analysis__title">Analises de Cen·rios</h1>
-            <p className="dashboard-analysis__subtitle">Acompanhe o comportamento dos cenarios gerados ao longo do tempo.</p>
+            <h1 className="dashboard-analysis__title">An√°lises de Cen√°rios</h1>
+            <p className="dashboard-analysis__subtitle">Acompanhe o comportamento dos cen√°rios gerados ao longo do tempo.</p>
           </div>
           <div className="dashboard-analysis__actions">
-            <span className="dashboard-analysis__context-chip">{selectedPeriod.label}</span>
             <button
               type="button"
               className="dashboard-analysis__button dashboard-analysis__button--ghost"
@@ -486,14 +514,14 @@ const Dashboard: React.FC<DashboardProps> = () => {
         <section className="dashboard-analysis__card dashboard-analysis__card--metrics">
           <header className="dashboard-analysis__card-header">
             <div>
-              <h3 className="dashboard-analysis__card-title">MÈtricas do Cen·rio</h3>
-              <p className="dashboard-analysis__card-subtitle">Resumo de desempenho do cen·rio destacado.</p>
+              <h3 className="dashboard-analysis__card-title">M√©tricas do Cen√°rio</h3>
+              <p className="dashboard-analysis__card-subtitle">Resumo de desempenho do cen√°rio destacado.</p>
             </div>
           </header>
           <div className="dashboard-analysis__metrics">
             <div
               className="dashboard-analysis__metric-card"
-              data-tooltip={'FÛrmula: Acur·cia = (1 - MAPE) ◊ 100\nMAPE = mÈdia(|Real - Prev| / Real) ◊ 100\nInterpretaÁ„o: Quanto mais prÛximo de 100%, melhor a aderÍncia do modelo.'}
+              data-tooltip={'F√≥rmula: Acur√°cia = (1 - MAPE) √ó 100\nMAPE = m√©dia(|Real - Prev| / Real) √ó 100\nInterpreta√ß√£o: Quanto mais pr√≥ximo de 100%, melhor a ader√™ncia do modelo.'}
             >
               <div className="dashboard-analysis__metric-header">
                 <span className="dashboard-analysis__metric-label">Taxa de Acuracidade</span>
@@ -501,13 +529,13 @@ const Dashboard: React.FC<DashboardProps> = () => {
               </div>
               <div className="dashboard-analysis__metric-body">
                 <div className="dashboard-analysis__metric-value">{`${averageScenario.metrics.accuracyPct.toFixed(1)}%`}</div>
-                <div className="dashboard-analysis__metric-helper">Percentual de acuracidade mÈdia dos cen·rios ativos</div>
+                <div className="dashboard-analysis__metric-helper">Percentual de acuracidade m√©dia dos cen√°rios ativos</div>
               </div>
             </div>
 
             <div
               className="dashboard-analysis__metric-card"
-              data-tooltip={'FÛrmula: MAPE = mÈdia(|Real - Prev| / Real) ◊ 100\nInterpretaÁ„o: Quanto menor o MAPE, melhor a qualidade da previs„o; 0% È perfeito.'}
+              data-tooltip={'F√≥rmula: MAPE = m√©dia(|Real - Prev| / Real) √ó 100\nInterpreta√ß√£o: Quanto menor o MAPE, melhor a qualidade da previs√£o; 0% √© perfeito.'}
             >
               <div className="dashboard-analysis__metric-header">
                 <span className="dashboard-analysis__metric-label">MAPE</span>
@@ -515,13 +543,13 @@ const Dashboard: React.FC<DashboardProps> = () => {
               </div>
               <div className="dashboard-analysis__metric-body">
                 <div className="dashboard-analysis__metric-value">{`${averageScenario.metrics.mapePct.toFixed(1)}%`}</div>
-                <div className="dashboard-analysis__metric-helper">Erro percentual absoluto mÈdio dos cen·rios</div>
+                <div className="dashboard-analysis__metric-helper">Erro percentual absoluto m√©dio dos cen√°rios</div>
               </div>
             </div>
 
             <div
               className="dashboard-analysis__metric-card"
-              data-tooltip={'FÛrmula: Crescimento = ((Valor_final - Valor_inicial) / Valor_inicial) ◊ 100\nInterpretaÁ„o: Valor positivo indica crescimento ao longo do perÌodo; negativo indica queda.'}
+              data-tooltip={'F√≥rmula: Crescimento = ((Valor_final - Valor_inicial) / Valor_inicial) √ó 100\nInterpreta√ß√£o: Valor positivo indica crescimento ao longo do per√≠odo; negativo indica queda.'}
             >
               <div className="dashboard-analysis__metric-header">
                 <span className="dashboard-analysis__metric-label">Taxa de Crescimento</span>
@@ -529,21 +557,21 @@ const Dashboard: React.FC<DashboardProps> = () => {
               </div>
               <div className="dashboard-analysis__metric-body">
                 <div className="dashboard-analysis__metric-value">{`${averageScenario.metrics.growthPct.toFixed(1)}%`}</div>
-                <div className="dashboard-analysis__metric-helper">VariaÁ„o mÈdia vs. inÌcio da sÈrie</div>
+                <div className="dashboard-analysis__metric-helper">Varia√ß√£o m√©dia vs. in√≠cio da s√©rie</div>
               </div>
             </div>
 
             <div
               className="dashboard-analysis__metric-card"
-              data-tooltip={'FÛrmula: Õndice de Sazonalidade = (Valor no perÌodo / MÈdia da sÈrie) ◊ 100\nInterpretaÁ„o: 100% indica nÌvel mÈdio; >100% acima da mÈdia (pico sazonal); <100% abaixo da mÈdia (vale sazonal).'}
+              data-tooltip={'F√≥rmula: √çndice de Sazonalidade = (Valor no per√≠odo / M√©dia da s√©rie) √ó 100\nInterpreta√ß√£o: 100% indica n√≠vel m√©dio; >100% acima da m√©dia (pico sazonal); <100% abaixo da m√©dia (vale sazonal).'}
             >
               <div className="dashboard-analysis__metric-header">
-                <span className="dashboard-analysis__metric-label">Õndice de Sazonalidade</span>
+                <span className="dashboard-analysis__metric-label">√çndice de Sazonalidade</span>
                 <CheckCircle size={18} className="dashboard-analysis__metric-icon" />
               </div>
               <div className="dashboard-analysis__metric-body">
                 <div className="dashboard-analysis__metric-value">{`${averageScenario.metrics.seasonalIndex.toFixed(2)}%`}</div>
-                <div className="dashboard-analysis__metric-helper">MÈdia do Ìndice de sazonalidade dos cen·rios</div>
+                <div className="dashboard-analysis__metric-helper">M√©dia do √≠ndice de sazonalidade dos cen√°rios</div>
               </div>
             </div>
           </div>
@@ -552,7 +580,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
         <section className="dashboard-analysis__card dashboard-analysis__card--chart">
           <header className="dashboard-analysis__card-header">
             <div>
-              <h3 className="dashboard-analysis__card-title">EvoluÁ„o dos Cenario</h3>
+              <h3 className="dashboard-analysis__card-title">Evolu√ß√£o dos Cen√°rios</h3>
             </div>
           </header>
           <div className="dashboard-analysis__chart">
@@ -561,7 +589,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
                 <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={12} />
                 <YAxis tickLine={false} axisLine={false} tickMargin={12} width={80} tickFormatter={yAxisFormatter} />
-                <Tooltip formatter={tooltipFormatter} contentStyle={{ borderRadius: 12, border: '1px solid #e5e7eb' }} />
+                <Tooltip filterNull formatter={tooltipFormatter} contentStyle={{ borderRadius: 12, border: '1px solid #e5e7eb' }} />
                 <Legend verticalAlign="bottom" content={legendRenderer} />
                 {isHistoryVisible && (
                   <Line
@@ -571,7 +599,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
                     stroke="#111827"
                     strokeWidth={2}
                     dot={false}
-                    name="HistÛrico"
+                    name="Hist√≥rico"
                   />
                 )}
                 {scenarioSummaries.map((s, i) => (
@@ -603,16 +631,16 @@ const Dashboard: React.FC<DashboardProps> = () => {
                   className="dashboard-analysis__filter-drawer"
                   role="dialog"
                   aria-modal="true"
-                  aria-label="Selecionar cenario"
+                  aria-label="Selecionar cen√°rio"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <header className="dashboard-analysis__filter-header">
                     <h2>Filtros</h2>
-                    <p>Escolha qual cenario deseja analisar.</p>
+                    <p>Escolha qual cen√°rio deseja analisar.</p>
                   </header>
                   <div className="dashboard-analysis__filter-body">
                     <section className="dashboard-analysis__filter-section">
-                      <h3>Data flexi≠vel</h3>
+                      <h3>Data flexi¬≠vel</h3>
                       <div className="dashboard-analysis__quick-filters">
                         {QUICK_MONTH_OPTIONS.map((m) => (
                           <button
@@ -621,7 +649,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
                             className={`dashboard-analysis__quick-button${tempQuickDays === m ? ' dashboard-analysis__quick-button--active' : ''}`}
                             onClick={() => applyQuickMonths(m)}
                           >
-                            {m} {m === 1 ? 'mÍs' : 'meses'}
+                            {m} {m === 1 ? 'm√™s' : 'meses'}
                           </button>
                         ))}
                       </div>
@@ -635,7 +663,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
                           </div>
                         </label>
                         <label>
-                          <span style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>AtÈ</span>
+                          <span style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>At√©</span>
                           <div className="dashboard-analysis__date-input">
                             <input type="date" value={tempCustomRange.end} onChange={(e) => setTempCustomRange((prev) => ({ ...prev, end: e.target.value }))} />
                             <Calendar size={16} />
@@ -647,7 +675,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
                   {false && (
                   <section className="dashboard-analysis__filter-section">
                     <label className="dashboard-analysis__date-field">
-                      <span className="dashboard-analysis__date-label">¡rea</span>
+                      <span className="dashboard-analysis__date-label">√Årea</span>
                       <select className="dashboard-analysis__select" value={selectedArea} onChange={(e) => setSelectedArea(e.target.value)}>
                         <option>Todos</option>
                       </select>

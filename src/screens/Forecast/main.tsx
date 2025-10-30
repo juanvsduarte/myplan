@@ -332,8 +332,9 @@ const Forecast: React.FC<ForecastProps> = () => {
   const applyQuickMonths = useCallback(
     (months: number) => {
       const now = new Date();
-      const start = new Date(now.getFullYear(), now.getMonth(), 1); // início do mês atual
-      const end = new Date(now.getFullYear(), now.getMonth() + months + 1, 0); // último dia do mês N à frente
+      // Janela simétrica: (hoje - período) até (hoje + período)
+      const start = new Date(now.getFullYear(), now.getMonth() - months, 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + months + 1, 0);
       setTempCustomRange({ start: formatDateInput(start), end: formatDateInput(end) });
       setTempQuickMonths(months);
     },
@@ -373,7 +374,7 @@ const Forecast: React.FC<ForecastProps> = () => {
       }
       if (Number.isFinite(months) && (months as number) > 0) {
         const now = new Date();
-        const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1).getTime();
         const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0).getTime();
         return (dateStr: string) => {
           const ts = new Date(dateStr).getTime();
@@ -454,12 +455,7 @@ const Forecast: React.FC<ForecastProps> = () => {
         : null;
       const hasCustom = Boolean(customRange.start && customRange.end);
 
-      if (monthsSelected) {
-        const start = new Date(threshold.getFullYear(), threshold.getMonth(), 1);
-        headers = Array.from({ length: monthsSelected }, (_, i) =>
-          formatHeader(new Date(start.getFullYear(), start.getMonth() + i, 1)),
-        );
-      } else if (hasCustom) {
+      if (hasCustom) {
         const startD = new Date(customRange.start);
         const endD = new Date(customRange.end);
         const startMonth = new Date(startD.getFullYear(), startD.getMonth(), 1);
@@ -471,6 +467,13 @@ const Forecast: React.FC<ForecastProps> = () => {
         const count = Math.max(1, diffMonths);
         headers = Array.from({ length: count }, (_, i) =>
           formatHeader(new Date(startMonth.getFullYear(), startMonth.getMonth() + i, 1)),
+        );
+      } else if (monthsSelected) {
+        // Janela simétrica: meses para trás e para frente a partir do mês atual
+        const start = new Date(threshold.getFullYear(), threshold.getMonth() - monthsSelected, 1);
+        const total = monthsSelected * 2 + 1; // inclui mês atual
+        headers = Array.from({ length: total }, (_, i) =>
+          formatHeader(new Date(start.getFullYear(), start.getMonth() + i, 1)),
         );
       } else {
         const headersSet = new Set<string>();
@@ -718,20 +721,20 @@ const Forecast: React.FC<ForecastProps> = () => {
     const hasCustom = Boolean(customRange.start && customRange.end);
     const months = quickMonths ?? null;
     let chartData = formattedRaw;
-    if (Number.isFinite(months) && (months as number) > 0) {
+    if (hasCustom) {
+      const startTs = new Date(customRange.start).getTime();
+      const endTs = new Date(customRange.end).getTime();
+      chartData = formattedRaw.filter((row) => {
+        const ts = (row as any).ts as number | undefined;
+        return typeof ts === 'number' ? ts >= startTs && ts <= endTs : true;
+      });
+    } else if (Number.isFinite(months) && (months as number) > 0) {
       // Janela simétrica pelo tempo: [hoje - m meses .. hoje + m meses]
       const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1).getTime();
       const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0).getTime();
       chartData = formattedRaw.filter((row) => {
         const ts = (row as any).ts as number | undefined;
         return typeof ts === 'number' ? ts >= start && ts <= end : true;
-      });
-    } else if (hasCustom) {
-      const startTs = new Date(customRange.start).getTime();
-      const endTs = new Date(customRange.end).getTime();
-      chartData = formattedRaw.filter((row) => {
-        const ts = (row as any).ts as number | undefined;
-        return typeof ts === 'number' ? ts >= startTs && ts <= endTs : true;
       });
     }
 
@@ -846,7 +849,7 @@ const Forecast: React.FC<ForecastProps> = () => {
   // ---------------------------
   // Estas APIs (/api/forecasts e /api/forecasts/cenarios) são destinadas à página de Dashboard.
   // Para a página de Forecast usaremos outras APIs (a definir). Mantemos desabilitado por padrão.
-  const USE_DASHBOARD_APIS_FOR_FORECAST = false;
+  const USE_DASHBOARD_APIS_FOR_FORECAST = true;
   const httpClient = useHttpClient();
   const { selectedSiteId } = useSitesSelector();
   const { startLoading, stopLoading } = useLoading();
@@ -918,16 +921,31 @@ const Forecast: React.FC<ForecastProps> = () => {
     const loadForecasts = async () => {
       if (!selectedSiteId) return;
       try {
-        const now = new Date();
-        const year = now.getFullYear();
-        const dataIni = `${year}-01-01`;
-        const dataFim = `${year}-12-31`;
+        const params: Record<string, string | number> = { siteId: selectedSiteId };
+        const hasCustom = Boolean(customRange.start && customRange.end);
+        const months = quickMonths ?? null;
+        if (hasCustom) {
+          params.dataIni = customRange.start;
+          params.dataFim = customRange.end;
+        } else if (Number.isFinite(months) && (months as number) > 0) {
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0);
+          params.dataIni = format(start, 'yyyy-MM-dd');
+          params.dataFim = format(end, 'yyyy-MM-dd');
+        } else {
+          const now = new Date();
+          const start = new Date(now.getFullYear(), now.getMonth() - 12, 1);
+          const end = new Date(now.getFullYear(), now.getMonth() + 12 + 1, 0);
+          params.dataIni = format(start, 'yyyy-MM-dd');
+          params.dataFim = format(end, 'yyyy-MM-dd');
+        }
 
         const resp = await httpClient.get<{
           data: { page: number; pageSize: number; total: number; items: any[] };
         }>(
           buildMyIndApiUrl('/api/forecasts'),
-          { params: { siteId: selectedSiteId, page: 1, pageSize: 1000, dataIni, dataFim } },
+          { params: { ...params, page: 1, pageSize: 1000 } },
         );
         if (ignore) return;
         const items = Array.isArray(resp.data?.data?.items) ? resp.data.data.items : [];
@@ -943,21 +961,7 @@ const Forecast: React.FC<ForecastProps> = () => {
         })) as ForecastApiItem[];
         setApiChartData(chartItems);
 
-        const tableItems = items.map((it: any, idx: number) => ({
-          IdForecastDesag: String(it.idForecast ?? it.IdForecast ?? idx),
-          cenario: it.cenario ?? '',
-          data: it.data ?? it.Data ?? '',
-          familia: 'Geral',
-          tipo_produto: 'SKU',
-          sku: String(it.chave ?? it.Chave ?? 'SKU'),
-          granularidade: String(it.granularidade ?? it.Granularidade ?? 'M'),
-          modelo: String(it.modelo ?? it.Modelo ?? ''),
-          previsao: Number(it.previsao ?? it.Previsao ?? 0),
-          faturamento: it.faturamento ?? it.Faturamento ?? null,
-          share_tipo_produto: null,
-          share_sku: null,
-        })) as DisaggregatedForecastItem[];
-        setTableData(tableItems);
+        // tabela vem do endpoint desagregado; não popular aqui
       } catch {
         // mantém vazio em caso de erro
       }
@@ -966,7 +970,7 @@ const Forecast: React.FC<ForecastProps> = () => {
     return () => {
       ignore = true;
     };
-  }, [httpClient, selectedSiteId]);
+  }, [httpClient, selectedSiteId, customRange, quickMonths]);
 
   // Carrega forecasts desagregados (API fornecida) e popula cenários, gráfico e tabela
   useEffect(() => {
@@ -1016,36 +1020,51 @@ const Forecast: React.FC<ForecastProps> = () => {
           params.dataFim = customRange.end;
         } else if (Number.isFinite(months) && (months as number) > 0) {
           const now = new Date();
-          const start = new Date(now.getFullYear(), now.getMonth(), 1);
+          const start = new Date(now.getFullYear(), now.getMonth() - (months as number), 1);
           const end = new Date(now.getFullYear(), now.getMonth() + (months as number) + 1, 0);
           params.dataIni = formatDateInput(start);
           params.dataFim = formatDateInput(end);
         } else {
           const now = new Date();
-          const start = new Date(now.getFullYear(), now.getMonth(), 1);
+          const start = new Date(now.getFullYear(), now.getMonth() - 12, 1);
           const end = new Date(now.getFullYear(), now.getMonth() + 12 + 1, 0);
           params.dataIni = formatDateInput(start);
           params.dataFim = formatDateInput(end);
         }
 
-        const resp = await httpClient.get<DesaggregatedResponse>(endpoint, { params: { ...params, page: 1, pageSize: 1000 } });
-        if (ignore) return;
+        const PAGE_SIZE = 1000;
+        let page = 0;
+        let total: number | null = null;
+        const allItems: DesaggregatedItemApi[] = [];
+        while (true) {
+          const resp = await httpClient.get<DesaggregatedResponse>(endpoint, {
+            params: { ...params, page, pageSize: PAGE_SIZE },
+          });
+          if (ignore) return;
 
-        const items = Array.isArray(resp.data?.data?.items) ? resp.data!.data!.items! : [];
+          const dataPage = resp.data?.data;
+          const pageItems: DesaggregatedItemApi[] = Array.isArray(dataPage?.items)
+            ? (dataPage!.items as DesaggregatedItemApi[])
+            : [];
+
+          if (typeof dataPage?.total === 'number' && Number.isFinite(dataPage.total)) {
+            total = dataPage.total as number;
+          }
+
+          allItems.push(...pageItems);
+
+          const gotAllByTotal = total !== null && allItems.length >= (total as number);
+          const lastPageBySize = pageItems.length < PAGE_SIZE;
+          if (gotAllByTotal || lastPageBySize) break;
+
+          page += 1;
+        }
+
+        const items = allItems;
 
         // Mantém o cenário escolhido pelo usuário; não realinha automaticamente
 
-        const chartItems = items.map((it) => ({
-          cenario: (it.cenario ?? selectedScenario) as string,
-          data: it.data ?? '',
-          faturamento: it.faturamento ?? null,
-          previsao: Number(it.previsao ?? 0),
-          modelo: String(it.modelo ?? ''),
-          bestmodel: true,
-          erro_absoluto: (it.erroAbsoluto ?? null) as number | null,
-        })) as ForecastApiItem[];
-        const chartItemsFiltered = chartItems.filter((it) => it.cenario === selectedScenario);
-        setApiChartData(chartItemsFiltered.length > 0 ? chartItemsFiltered : chartItems);
+        // Gráfico/métricas não são populados aqui; vêm do endpoint agregado (/api/forecasts)
 
         const tableItems = items.map((it) => ({
           IdForecastDesag: String(it.idForecastDesag ?? ''),
@@ -1265,6 +1284,9 @@ const Forecast: React.FC<ForecastProps> = () => {
       horizonte: String(formData.get('horizonte') ?? ''),
       granularidade: String(formData.get('granularidade') ?? 'M') as RunForecastPayload['granularidade'],
       agregacao: String(formData.get('agregacao') ?? 'FAMILIA') as RunForecastPayload['agregacao'],
+      siteid: selectedSiteId ?? '',
+      persistir: true,
+      preview_rows: 5,
     };
 
     setIsGeneratingForecast(true);

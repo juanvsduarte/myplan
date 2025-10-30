@@ -81,6 +81,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
     [isOpen, navigate, onToggle],
   );
 
+
   return (
     <aside className={`sidebar ${isOpen ? 'sidebar--open' : 'sidebar--closed'}`}>
       <div className="sidebar__content">
@@ -110,6 +111,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
           </NavLink>
         ))}
       </div>
+
+      
     </aside>
   );
 };
