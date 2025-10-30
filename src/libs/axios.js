@@ -43,7 +43,7 @@ else if (localhostURL) {
     baseURL = 'http://localhost:51686';
 }
 else {
-    baseURL = "https://app-indsiders-mydashboard-api-dev.azurewebsites.net";
+    baseURL = "https://app-indsiders-myforecast-api-dev.azurewebsites.net";
 }
 
 const evoAxiosIns = axios.create({
