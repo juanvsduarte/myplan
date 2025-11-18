@@ -171,48 +171,7 @@ const parseFilterNumber = (value: string): number | null => {
 const normalizeText = (value: unknown) => String(value ?? '').toLowerCase();
 
 
-const mapPlannerGridItems = (items: any[]): MpsApiItem[] => {
-  return (items ?? []).map((x) => {
-    const id = x?.id;
-    const itemCode = x?.item?.code;
-    const itemDesc = x?.description ?? x?.item?.description;
-    const demandDate = x?.demandDate;
-    const openingStock = x?.openingStock;
-    const demandOrder = x?.demandOrder;
-    const totalDemand = x?.totalDemand;
-    const mpsVal = x?.mps;
-    const closingStock = x?.closingStock;
-    const forecast = x?.forecast;
-    const resourceName = x?.resource?.name;
-    const capacityUsed = x?.capacityUsed;
-    const targetCoverage = x?.targetCoverage;
-    const minimumCoverage = x?.minimumCoverage;
-    const accountId = x?.accountId;
-    const siteId = x?.siteId;
-    return {
-      IdMPS: String(id ?? ''),
-      Item: String(itemCode ?? ''),
-      Descricao: String(itemDesc ?? ''),
-      Data: demandDate ? format(parseISO(String(demandDate)), 'yyyy-MM-dd') : '',
-      Demanda: Number(totalDemand ?? demandOrder ?? 0),
-      EstoqueInicial: Number(openingStock ?? 0),
-      NecessidadeLiquida: Math.max(0, Number(totalDemand ?? 0) - Number(mpsVal ?? 0)),
-      ProducaoPlanejada: Number(mpsVal ?? 0),
-      DataInicioProducao: demandDate ? format(parseISO(String(demandDate)), 'yyyy-MM-dd') : '',
-      EstoqueFinal: Number(closingStock ?? 0),
-      EstoqueMinimo: Number(minimumCoverage ?? 0),
-      EstoqueAlvo: Number(targetCoverage ?? Number.POSITIVE_INFINITY),
-      Forecast: Number(forecast ?? 0),
-      Faturamento: 0,
-      Carteira: 0,
-      capacidade: Number(capacityUsed ?? 0),
-      recurso: String(resourceName ?? ''),
-      AccountId: String(accountId ?? ''),
-      SiteId: String(siteId ?? ''),
-      cenario: '',
-    } as MpsApiItem;
-  });
-};
+
 
 
 const evaluateFilter = (item: MpsApiItem, key: ColumnKey, filter: ColumnFilter): boolean => {

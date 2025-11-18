@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, LineChart, PlaneLanding, TrendingUpDownIcon } from 'lucide-react';
+import { LayoutDashboard, TrendingUpDownIcon } from 'lucide-react';
 
 import { IconView } from '@/components/IconView';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
