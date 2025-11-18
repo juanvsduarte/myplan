@@ -173,6 +173,17 @@
     gap: 18px;
   }
 
+  &__charts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  @media (min-width: 980px) {
+    &__charts-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
   &__metric-card {
     display: flex;
     flex-direction: column;

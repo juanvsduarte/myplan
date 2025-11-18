@@ -26,7 +26,7 @@ const LANGUAGE_OPTIONS: LanguageOption[] = [
   { code: 'pt-BR', label: 'Portuguese (BR)', flag: 'BR' },
   { code: 'en-US', label: 'English (US)', flag: 'US' },
 ];
-const TARGET_PERMISSION_NAME = 'myforecast';
+const TARGET_PERMISSION_NAME = 'myplan';
 const DEFAULT_ICON_LIBRARY = 'icons';
 const DEFAULT_ICON_NAME = 'apps';
 const ICON_OPTION_KEYS = ['icon', 'iconName', 'icon_name', 'iconSlug'];
@@ -779,7 +779,7 @@ const handleToggleAppsMenu = React.useCallback(() => {
         <div className="navbar__logo">
           <IconView
             library="icons"
-            name="myforecast"
+            name="myplan"
             nativeSvgProps={{ className: 'navbar__logo-icon' }}
           />
         </div>

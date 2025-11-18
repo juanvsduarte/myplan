@@ -20,7 +20,7 @@ import type {
 } from './types';
 import type { SupportedLanguages } from '@/locales/types';
 
-const TARGET_PERMISSION = 'myforecast';
+const TARGET_PERMISSION = 'myplan';
 
 type EnsureSitesOptions = {
   persistCookie?: boolean;

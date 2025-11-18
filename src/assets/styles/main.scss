@@ -3,7 +3,6 @@
 @use '@/assets/styles/_font.scss' as *;
 
 // Ensure screen-level styles are bundled even if component-level import fails during HMR
-@use '@/screens/Forecast/styles.scss' as *;
 
 * {
   font-family: 'Raleway', sans-serif !important;

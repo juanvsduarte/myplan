@@ -18,14 +18,40 @@ const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>((_props, _ref) => {
   const itemRef = React.useRef<HTMLDivElement>(null);
   const resolvedRef = (_ref || itemRef) as React.RefObject<HTMLDivElement>;
 
+  // Animate enter/exit: keep mounted while closing and toggle active class
+  const [isVisible, setIsVisible] = React.useState(Boolean(props.open));
+  const [isActive, setIsActive] = React.useState(false);
+
+  React.useEffect(() => {
+    if (props.open) {
+      // Ensure initial state before activating
+      setIsVisible(true);
+      setIsActive(false);
+      // Wait a frame, force reflow, then activate to guarantee transition
+      requestAnimationFrame(() => {
+        const node = resolvedRef.current;
+        // Force layout to flush styles so transition triggers reliably
+        if (node) void node.getBoundingClientRect();
+        requestAnimationFrame(() => setIsActive(true));
+      });
+    } else {
+      // Begin exit animation
+      setIsActive(false);
+      const timeout = setTimeout(() => setIsVisible(false), 300);
+      return () => clearTimeout(timeout);
+    }
+  }, [props.open]);
+
   return (
     <>
-      {props.open && (
+      {isVisible && (
         <div
           {...props.nativeDivProps}
           className="ui-drawer-component"
         >
-          {props.overlay && <div className="ui-drawer-component__overlay" />}
+          {props.overlay && (
+            <div className={classNames('ui-drawer-component__overlay', { '--active': isActive })} />
+          )}
 
           <div
             ref={resolvedRef}
@@ -33,7 +59,7 @@ const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>((_props, _ref) => {
               'ui-drawer-component__content',
               `ui-drawer-component__content--${props.position}`,
               `ui-drawer-component__content--${props.width}`,
-              { '--remove-shadow': !props.overlay },
+              { '--remove-shadow': !props.overlay, '--active': isActive },
               props.className,
             )}
           >

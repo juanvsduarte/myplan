@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, LineChart } from 'lucide-react';
+import { LayoutDashboard, LineChart, PlaneLanding, TrendingUpDownIcon } from 'lucide-react';
 
 import { IconView } from '@/components/IconView';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -29,10 +29,10 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
     end: true,
   },
   {
-    id: 'forecast',
-    lucideIcon: LineChart,
-    label: 'Previsao',
-    path: '/forecast',
+    id: 'mps',
+    lucideIcon: TrendingUpDownIcon,
+    label: 'Plano Mestre (MPS)',
+    path: '/mps',
   },
 ];
 

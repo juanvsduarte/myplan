@@ -14,10 +14,7 @@ interface HttpClientProviderProps {
 }
 
 export const HttpClientProvider: React.FC<HttpClientProviderProps> = ({ children }) => {
-  const httpClient = useHttp({
-    requestInterceptor,
-    responseInterceptor,
-  });
+  const httpClient = useHttp({ requestInterceptor, responseInterceptor });
 
   return <HttpClientContext.Provider value={httpClient}>{children}</HttpClientContext.Provider>;
 };

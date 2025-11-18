@@ -1,7 +1,7 @@
 import App from '@/App';
 import { DashboardLayout } from '@/layouts/Dashboard';
 import { Dashboard } from '@/screens/Dashboard';
-import { Forecast } from '@/screens/Forecast';
+import { Mps } from '@/screens/Mps';
 import NotFoundPage from '@/screens/NotFound/main';
 import { createBrowserRouter } from 'react-router-dom';
 
@@ -13,9 +13,6 @@ const router = createBrowserRouter([
     element: <App />,
     errorElement: <NotFoundPage />,
     children: [
-      {
-        
-      },
       {
         path: '*',
         element: <DashboardLayout />,
@@ -29,10 +26,10 @@ const router = createBrowserRouter([
                 element: <Dashboard />,
               },
               {
-                path: 'forecast',
-                element: <Forecast />,
+                path: 'mps',
+                element: <Mps />,
               },
-        
+            
         ],
       },
     ],

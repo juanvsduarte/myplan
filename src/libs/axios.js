@@ -40,7 +40,7 @@ if (prodURL) {
     baseURL = "https://app-indsiders-api-homolog.azurewebsites.net";
 }
 else if (localhostURL) {
-    baseURL = 'http://localhost:51686';
+    baseURL = 'https://app-indsiders-myforecast-api-dev.azurewebsites.net';
 }
 else {
     baseURL = "https://app-indsiders-myforecast-api-dev.azurewebsites.net";

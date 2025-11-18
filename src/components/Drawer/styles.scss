@@ -6,7 +6,15 @@
   &__overlay {
     position: absolute;
     inset: 0;
-    background: transparent;
+    background: rgba(54, 54, 54, 0.28);
+    opacity: 0;
+    transition: opacity 2s ease;
+    pointer-events: none;
+
+    &.--active {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
 
   &__content {
@@ -35,14 +43,19 @@
       top: 0;
       right: 0;
       height: 100%;
-      transform: translateX(0%);
+      transform: translateX(100%);
     }
 
     &--left {
       top: 0;
       left: 0;
       height: 100%;
+      transform: translateX(-100%);
+    }
+
+    &.--active {
       transform: translateX(0%);
+      opacity: 1;
     }
 
     &.--remove-shadow {
