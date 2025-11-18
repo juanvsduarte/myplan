@@ -1,10 +1,9 @@
 import React, { createContext } from 'react';
 import type { ReactNode } from 'react';
 
-import { useHttp } from '../hooks/Http/useHttp';
-import { requestInterceptor, responseInterceptor } from '../hooks/HttpClient/interceptors/main';
+import { useHttpMock } from '../hooks/Http/useHttpMock';
 
-type HttpClientContextType = ReturnType<typeof useHttp>;
+type HttpClientContextType = ReturnType<typeof useHttpMock>;
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const HttpClientContext = createContext<HttpClientContextType | undefined>(undefined);
@@ -14,7 +13,7 @@ interface HttpClientProviderProps {
 }
 
 export const HttpClientProvider: React.FC<HttpClientProviderProps> = ({ children }) => {
-  const httpClient = useHttp({ requestInterceptor, responseInterceptor });
+  const httpClient = useHttpMock();
 
   return <HttpClientContext.Provider value={httpClient}>{children}</HttpClientContext.Provider>;
 };

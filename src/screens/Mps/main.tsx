@@ -12,7 +12,7 @@ import {
   Bar,
   Line,
 } from 'recharts';
-import { AlertTriangle, CheckCircle, Target, Factory, Truck, ArrowUp, ArrowDown, ArrowUpDown, Filter, Columns } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Target, Factory, Truck, ArrowUp, ArrowDown, ArrowUpDown, Filter, FilterX, Columns } from 'lucide-react';
 
 import { Button } from '@/components/Button';
 import DropdownSelect from '@/components/Select/main';
@@ -34,7 +34,6 @@ const RESOURCE_COLORS = ['#f97316', '#f59e0b', '#10b981', '#60a5fa', '#a78bfa', 
 const sanitizeKey = (s: string) => String(s).replace(/[^a-zA-Z0-9_]/g, '_');
 
 const BASE_MPS_URL = '/api/mps';
-const PLANNER_MPS_GRID_URL = 'https://localhost:7163/api/Planner/mps-grid?siteId=212';
 const ITEMS_PER_PAGE_OPTIONS = [10, 20, 30, 50, 100] as const;
 const MASK_MPS: boolean = (() => {
   const env = (import.meta as unknown as { env?: Record<string, unknown> })?.env;
@@ -535,11 +534,14 @@ const Mps: React.FC<MpsProps> = () => {
   const fetchAllPages = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await httpGet<any[]>(PLANNER_MPS_GRID_URL);
-      const raw = res?.data ?? [];
-      const mapped = mapPlannerGridItems(raw);
-      setMpsData(mapped);
-      const scen = Array.from(new Set(mapped.map((i) => i.cenario))).filter(Boolean) as string[];
+      const res = await httpGet<{ items: MpsApiItem[] }>(BASE_MPS_URL);
+      const rawItems = (res?.data as any)?.items ?? [];
+      const items: MpsApiItem[] = (rawItems as MpsApiItem[]).map((i) => ({
+        ...i,
+        Descricao: String((i as any).Descricao ?? ''),
+      }));
+      setMpsData(items);
+      const scen = Array.from(new Set(items.map((i) => i.cenario))).filter(Boolean) as string[];
       setScenarios(scen);
       setSelectedScenario((prev) => (prev && scen.includes(prev) ? prev : scen[0] ?? ''));
       setCurrentPage(1);
@@ -799,32 +801,50 @@ const Mps: React.FC<MpsProps> = () => {
   // Charts
   const capacityChart = React.useMemo(() => {
     const base = selectedScenario ? mpsData.filter((i) => i.cenario === selectedScenario) : mpsData.slice();
-    const byMonth: Record<string, { date: string; resources: Record<string, number> }> = {};
+    const byMonth: Record<string, { label: string; resources: Record<string, number> }> = {};
     const resourcesSet = new Set<string>();
     base.forEach((i) => {
       const d = parseISO(i.Data);
       const key = format(d, 'yyyy-MM');
-      if (!byMonth[key]) byMonth[key] = { date: format(d, 'MM/yy'), resources: {} };
-      const res = i.recurso ?? 'unknown';
+      if (!byMonth[key]) byMonth[key] = { label: format(d, 'MM/yy'), resources: {} };
+      const res = i.recurso ?? 'R';
       resourcesSet.add(res);
       byMonth[key].resources[res] = (byMonth[key].resources[res] ?? 0) + (i.capacidade || 0);
     });
-    const resources = Array.from(resourcesSet);
+    const defaultResources = ['R1', 'R2', 'R3'];
+    const resources = resourcesSet.size ? Array.from(resourcesSet) : defaultResources;
     const sanitize = (s: string) => String(s).replace(/[^a-zA-Z0-9_]/g, '_');
-    const data = Object.keys(byMonth)
-      .sort()
-      .map((mk) => {
-        const r = byMonth[mk];
-        const out: Record<string, number | string> = { date: r.date };
-        let used = 0;
-        resources.forEach((res) => {
-          const usedRes = Math.round((r.resources[res] ?? 0) * 100) / 100;
-          out[`res_${sanitize(res)}`] = usedRes;
-          used += usedRes;
-        });
-        out.used = Math.round(used * 100) / 100;
-        return out;
+
+    const months: Array<{ key: string; label: string }> = [];
+    const start = new Date();
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    start.setMonth(start.getMonth() - 11);
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(start);
+      d.setMonth(start.getMonth() + i);
+      const key = format(d, 'yyyy-MM');
+      const label = format(d, 'MM/yy');
+      months.push({ key, label });
+    }
+
+    const data = months.map(({ key, label }, mi) => {
+      const r = byMonth[key];
+      const out: Record<string, number | string> = { date: label };
+      let used = 0;
+      resources.forEach((res, ri) => {
+        const fromBase = r?.resources?.[res] ?? 0;
+        const mockVal = Math.max(0, 40 + mi * 6 + ri * 12 + ((mi + ri) % 5) * 4);
+        const usedRes = Math.round(((fromBase || mockVal) as number) * 100) / 100;
+        out[`res_${sanitize(res)}`] = usedRes;
+        used += usedRes;
       });
+      out.used = Math.round(used * 100) / 100;
+      const capTotal = 400;
+      out.capacity = capTotal;
+      return out;
+    });
+
     return { data, resources };
   }, [mpsData, selectedScenario]);
 
@@ -844,7 +864,7 @@ const Mps: React.FC<MpsProps> = () => {
       .map(([, v]) => v);
   }, [mpsData, selectedScenario]);
 
-  const rupturasCount = React.useMemo(() => processedMpsData.filter((i) => getStatus(i).ok === false).length, [processedMpsData]);
+  const rupturasCount = React.useMemo(() => processedMpsData.filter((i) => getStatus(i).label === 'Ruptura').length, [processedMpsData]);
 
   return (
     <div className={MASK_MPS ? 'mps-page mps-page--masked' : 'mps-page'}>
@@ -852,13 +872,15 @@ const Mps: React.FC<MpsProps> = () => {
         <div className="mps-page__header">
           <div className="mps-page__title">Plano Mestre (MPS)</div>
           <div className="mps-page__actions">
-            <DropdownSelect
-              placeholder="Cenário"
-              options={scenarioOptions}
-              selectedOption={selectedScenarioOption}
-              onSelect={handleSelectScenario}
-              state={{ error: false, feedback: '' }}
-            />
+            <div className="mps-page__scenario">
+              <DropdownSelect
+                placeholder="Cenário"
+                options={scenarioOptions}
+                selectedOption={selectedScenarioOption}
+                onSelect={handleSelectScenario}
+                state={{ error: false, feedback: '' }}
+              />
+            </div>
             <Button
               label="Gerar MPS"
               scheme="square"
@@ -919,9 +941,11 @@ const Mps: React.FC<MpsProps> = () => {
                       if (!props || !props.payload) return null;
                       const p = props.payload[0]?.payload ?? {};
                       const usedValTot = typeof p.used === 'number' ? p.used : Number(p.used) || 0;
+                      const capTot = typeof p.capacity === 'number' ? p.capacity : Number(p.capacity) || 0;
                       return (
                         <div style={{ background: '#fff', padding: 8, border: '1px solid #eee', minWidth: 200 }}>
                           <div style={{ fontWeight: 600 }}>{p.date}</div>
+                          <div style={{ marginTop: 4 }}>Capacidade total (fábrica): <strong>{capTot.toFixed(2)}</strong></div>
                           <div style={{ marginTop: 6 }}>Capacidade utilizada (total): <strong>{usedValTot.toFixed(2)}</strong></div>
                           <div style={{ marginTop: 8, fontWeight: 600 }}>Por Recurso</div>
                           {capacityChart.resources?.map((res: string, idx: number) => {
@@ -942,7 +966,7 @@ const Mps: React.FC<MpsProps> = () => {
                         </div>
                       );
                     }} />
-                    {/* draw bars per resource with assigned colors (bars first so lines render on top) */}
+                    <Area dataKey="capacity" type="monotone" fill="#e0f2fe" stroke="#0ea5e9" strokeDasharray="3 3" />
                     {capacityChart.resources?.map((res: string, idx: number) => (
                       <Bar key={`res-${res}`} dataKey={`res_${sanitizeKey(res)}`} stackId="a" fill={RESOURCE_COLORS[idx % RESOURCE_COLORS.length]} radius={0} />
                     ))}
@@ -990,15 +1014,15 @@ const Mps: React.FC<MpsProps> = () => {
                 <Columns size={14} />
                 <span>Colunas</span>
               </button>
-              <Button
-                label="Limpar filtros"
-                scheme="square"
-                variant="outline"
-                color="default"
-                size="md"
+              <button
+                type="button"
+                className={hasActiveFilters ? 'mps-page__filter-button mps-page__filter-button--active' : 'mps-page__filter-button'}
                 onClick={handleClearAllFilters}
                 disabled={!hasActiveFilters}
-              />
+                aria-label="Limpar filtros"
+              >
+                <FilterX size={14} />
+              </button>
               {isColumnsMenuOpen && (
                 <div className="mps-page__columns-popover">
                   <div className="mps-page__columns-title">Campos da tabela</div>

@@ -351,6 +351,25 @@
   text-decoration: underline;
 }
 
+.mps-page__scenario {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mps-page__scenario .ui-dropdown-component__wrapper {
+  min-width: 220px;
+  height: 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: var(--color-white);
+}
+
+.mps-page__scenario .ui-dropdown-component__wrapper:focus-within {
+  outline: none;
+  border-color: var(--color-primary-700);
+  box-shadow: 0 0 0 2px rgba(255, 141, 46, 0.2);
+}
+
 .mps-page__run-drawer {
   display: flex;
   flex-direction: column;

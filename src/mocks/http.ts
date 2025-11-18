@@ -44,14 +44,18 @@ const handleMps = (urlObj: URL): HttpResponse<{ items: any[] }> => {
         const demanda = 50 + ((idx + d) % 15);
         const estIni = 500 - d * (idx + 1) * 5;
         const prod = d % 5 === 0 ? 120 : 0;
-        const estFinal = estIni - demanda + prod;
+        let estFinal = estIni - demanda + prod;
         const estoqueMin = 200;
         const estoqueAlvo = 400;
         const capacidade = (idx + 1) * (d % 3 === 0 ? 4.5 : 0);
         const recurso = ['R1', 'R2', 'R3'][idx];
+        if (idx === 2 && d % 7 === 1) {
+          estFinal = -Math.max(1, Math.abs(estFinal));
+        }
         itemsList.push({
           IdMPS: generateGuid(),
           Item: sku,
+          Descricao: `Produto ${sku}`,
           Data: date.toISOString(),
           Demanda: demanda,
           EstoqueInicial: estIni,
